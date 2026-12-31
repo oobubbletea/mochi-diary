@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">日记</string>
+    <string name="diary">日记</string>
+    <string name="thoughts">碎碎念</string>
+    <string name="new_entry">写日记</string>
+    <string name="widget_new_thought">写碎碎念</string>
+    <string name="widget_new_food">记吃喝</string>
+    <string name="widget_today_description">今日心情</string>
+    <string name="entry_title">标题</string>
+    <string name="entry_body">正文</string>
+    <string name="quick_thought">随手记一句…</string>
+    <string name="record_thought">记下</string>
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="confirm_delete">删除这条记录？</string>
+    <string name="save_failed">未能保存，请重试。</string>
+    <string name="delete_failed">未能删除，请重试。</string>
+    <string name="search_thoughts">搜索碎碎念</string>
+    <string name="thought_search_hint">搜索正文、地点或日期</string>
+    <string name="no_thought_results">没有找到匹配的碎碎念</string>
+    <string name="searching_places">正在查找地点…</string>
+    <string name="search_diary">搜索所有记录</string>
+    <string name="close">关闭</string>
+    <string name="back">返回</string>
+    <string name="add_photo">添加图片</string>
+    <string name="remove_photo">移除图片</string>
+    <string name="view_photo">查看图片</string>
+    <string name="photo_unavailable">图片暂不可用</string>
+    <string name="edit_thought">编辑碎碎念</string>
+    <string name="edit_diary">编辑日记</string>
+    <string name="no_diary">还没有日记</string>
+    <string name="no_search_results">没有找到匹配的日记</string>
+    <string name="no_thoughts">还没有碎碎念</string>
+</resources>

@@ -1,0 +1,7 @@
+PP-OCRv6_small_rec by PaddlePaddle
+https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx
+
+The bundled ONNX model is distributed under the Apache License, Version 2.0.
+The character table is converted from inference.yml to JSON with the CTC blank
+and space entries used by the decoder. The full Apache License is included in
+licenses/overture-apache-2.0.txt.

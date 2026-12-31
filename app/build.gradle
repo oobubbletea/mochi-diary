@@ -1,0 +1,86 @@
+plugins {
+    id 'com.android.application' version '9.2.1'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10'
+    id 'com.google.devtools.ksp' version '2.3.6'
+}
+
+android {
+    sourceSets.androidTest.assets.srcDir file('schemas')
+    namespace = 'com.localdiary.android'
+    compileSdk {
+        version = release(36) {
+            minorApiLevel = 1
+        }
+    }
+    buildToolsVersion = '36.1.0'
+
+    defaultConfig {
+        applicationId = 'com.localdiary.android'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 60
+        versionName = '1.0.0'
+        // Regular builds never read personal credentials, even on the owner's computer.
+        buildConfigField 'String', 'PERSONAL_AMAP_ANDROID', '""'
+        buildConfigField 'String', 'PERSONAL_AMAP_WEB', '""'
+        testInstrumentationRunner 'com.localdiary.android.ArchiveChecks'
+        // Select an ABI supported by both the map renderer and Compose (including ARM translation on Pixel AVDs).
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+
+    // Keep UI fixtures, test databases, FileProvider and picker tasks
+    // separate from the installed diary. Only opt-in debug builds change ID.
+    if (project.providers.gradleProperty('diaryCheck').orNull == 'true') {
+        buildTypes {
+            debug {
+                applicationIdSuffix = '.daycheck'
+                versionNameSuffix = '-check'
+            }
+        }
+    } else if (project.providers.gradleProperty('personalApk').orNull == 'true') {
+        def settingsFile = rootProject.file('local.properties')
+        def localKeys = new Properties()
+        settingsFile.withInputStream { localKeys.load(it) }
+        def mapKey = localKeys.getProperty('amap.android.key', '').trim()
+        def searchKey = localKeys.getProperty('amap.web.key', '').trim()
+        if (!(mapKey ==~ /[a-fA-F0-9]{32}/) || !(searchKey ==~ /[a-fA-F0-9]{32}/) || mapKey == searchKey) {
+            throw new GradleException('Personal APK requires two different AMap keys in local.properties.')
+        }
+        buildTypes {
+            personal {
+                initWith release
+                matchingFallbacks = ['release']
+                signingConfig signingConfigs.debug
+                debuggable false
+                buildConfigField 'String', 'PERSONAL_AMAP_ANDROID', '"' + mapKey + '"'
+                buildConfigField 'String', 'PERSONAL_AMAP_WEB', '"' + searchKey + '"'
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+ksp {
+    arg('room.schemaLocation', file('schemas').absolutePath)
+}
+
+dependencies {
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.23.2'
+    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+    implementation 'com.amap.api:3dmap-location-search:11.3.100_loc11.3.101_sea9.8.1'
+    implementation 'org.mapsforge:mapsforge-map-android:0.25.0'
+    implementation platform('androidx.compose:compose-bom:2025.12.01')
+    implementation 'androidx.activity:activity-compose:1.12.2'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.room:room-runtime:2.8.4'
+    ksp 'androidx.room:room-compiler:2.8.4'
+}

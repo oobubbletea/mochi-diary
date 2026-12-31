@@ -1,0 +1,16 @@
+Map data © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Offline extracts are provided by Mapsforge.
+Macau: https://download.mapsforge.org/maps/v5/asia/china/macau.map
+Hangzhou (West Lake): geographic subset of https://download.mapsforge.org/maps/v5/asia/china/zhejiang.map
+The West Lake subset is distributed under the same ODbL 1.0 license.
+Regional download catalog: https://download.mapsforge.org/maps/v5/
+
+Shenzhen offline place search pilot
+OSM records © OpenStreetMap contributors, ODbL 1.0, extracted from the Guangdong OpenStreetMap France download.
+Overture Maps Foundation, Places release 2026-11-18.0, https://docs.overturemaps.org/attribution/#places
+Foursquare OS Places Copyright 2024 Foursquare Labs, Inc. All rights reserved. See foursquare-notice.txt and overture-apache-2.0.txt.
+Other contributions are identified by Overture as CDLA-Permissive-2.0 or CC0-1.0; see overture-cdla-2.0.txt and https://creativecommons.org/publicdomain/zero/1.0/.
+Modified for offline search by clipping geography, selecting categories, localizing labels and deriving searchable entrance names. Source identifiers and applicable licenses are retained in shenzhen-places-pilot-v1.db.

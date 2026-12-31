@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="DiaryTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">@font/oppo_sans_4</item>
+        <item name="android:datePickerDialogTheme">@style/DiaryPickerTheme</item>
+        <item name="android:timePickerDialogTheme">@style/DiaryPickerTheme</item>
+    </style>
+    <style name="DiaryPickerTheme" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:fontFamily">@font/oppo_sans_4</item>
+    </style>
+</resources>

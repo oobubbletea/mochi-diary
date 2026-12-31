@@ -1,0 +1,20 @@
+Offline place names
+China district geometry: geoBoundaries gbOpen CHN ADM3, boundary ID CHN-ADM3-62558664.
+Source: Lee Beryman / OpenStreetMap contributors. Boundary year 2017.
+https://www.geoboundaries.org/api/current/gbOpen/CHN/ADM3/
+https://www.openstreetmap.org/copyright
+Open Database License 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+
+Chinese administrative labels and nearby city names: GeoNames, CC BY 4.0.
+https://download.geonames.org/export/dump/CN.zip
+https://download.geonames.org/export/dump/cities15000.zip
+https://creativecommons.org/licenses/by/4.0/
+
+The adapted offline database matches names to boundaries, simplifies polygon geometry
+and indexes populated places. The database is distributed under ODbL 1.0.
+Its generator is tools/build-place-index.cjs in the Android project.
+
+The supplemental search-places-v1.db contains selected GeoNames places from CN.zip
+(CC BY 4.0) and named sites from the Guangdong Mapsforge map, © OpenStreetMap
+contributors (ODbL 1.0). The combined database is distributed under ODbL 1.0.
+The reproducible extraction is tools/build-search-places.cjs.
