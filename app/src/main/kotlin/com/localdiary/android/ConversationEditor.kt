@@ -123,7 +123,8 @@ private fun ConversationPeople(members:List<ChatMember>, close:()->Unit, open:(S
 }
 
 @Composable
-internal fun DiaryConversation(chat: DiaryPiece.Conversation, search: SearchFocus? = null, move: (() -> Unit)? = null, edit: (() -> Unit)? = null) {
+internal fun DiaryConversation(chat: DiaryPiece.Conversation, search: SearchFocus? = null, move: (() -> Unit)? = null,
+                               remove: (() -> Unit)? = null, edit: (() -> Unit)? = null) {
     val actions=LocalShortcuts.current
     val reading=LocalReadingKey.current!=null && actions!=null
     val linked=if(reading)chat.members.filterNot{it.id.startsWith("guest:")} else emptyList()
@@ -133,6 +134,8 @@ internal fun DiaryConversation(chat: DiaryPiece.Conversation, search: SearchFocu
         actions?.person?.invoke(id)
     }
     var menu by remember(chat.id) { mutableStateOf(false) }
+    var removing by rememberSaveable(chat.id) { mutableStateOf(false) }
+    if (removing && remove != null) RemoveConversationPrompt({ removing = false }, remove)
     val gesture=if(move==null) Modifier.bookmarkOnHold(chat=chat.id)
         else Modifier.journalHold("对话选项",chat.id) { menu=true }
     Column(Modifier.fillMaxWidth().then(gesture).clip(RoundedCornerShape(20.dp)).background(CardPaper).padding(12.dp),
@@ -154,6 +157,10 @@ internal fun DiaryConversation(chat: DiaryPiece.Conversation, search: SearchFocu
                 JournalActionMenu(menu, { menu = false }) {
                     if(edit!=null) JournalMenuOption("编辑对话",icon=JournalIcons.Conversation) { menu=false;edit() }
                     JournalMenuOption("移到光标处",icon=JournalIcons.MoveToCursor) { menu = false; move() }
+                    if (remove != null) JournalMenuOption("移除对话", destructive = true, icon = JournalIcons.Trash) {
+                        menu = false
+                        removing = true
+                    }
                 }
             }
         }
@@ -369,6 +376,13 @@ internal fun ConversationEditor(existing: DiaryPiece.Conversation?, photos: Loca
 }
 
 @Composable
+internal fun RemoveConversationPrompt(cancel: () -> Unit, remove: () -> Unit) {
+    JournalPrompt(cancel, title = { Text("移除整段对话？") },
+        dismissButton = { TextButton(cancel) { Text("取消") } },
+        confirmButton = { TextButton({ cancel(); remove() }) { Text("确认移除") } })
+}
+
+@Composable
 internal fun ConversationPage(edit: ConversationSession, photos: LocalPhotos, existing: DiaryPiece.Conversation?,
                              closeChat: () -> Unit, stageHints: (ChatHints) -> Unit,
                              insertLabel: String = "插入日记",
@@ -384,6 +398,11 @@ internal fun ConversationPage(edit: ConversationSession, photos: LocalPhotos, ex
     var draft by edit.input
     val originals by edit.originals
     var showOriginal by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable(existing?.id) { mutableStateOf(false) }
+    if (removing && existing != null) RemoveConversationPrompt({ removing = false }) {
+        stageHints(ChatHints())
+        save(emptyList(), "", "", emptyList())
+    }
     // A keyboard Send can arrive in the same frame as a tap on the speaker strip.
     fun activeMember() = if (mine) null else members.find { it.id == speaker } ?: members.firstOrNull()
     fun message(value: String) = ChatLine(mine, value.trim(), activeMember())
@@ -498,29 +517,43 @@ internal fun ConversationPage(edit: ConversationSession, photos: LocalPhotos, ex
                         JournalIcon(JournalIcons.Person,"选择或新建对话人物",Modifier.size(19.dp))
                     }
                 },trailing={
-                    if(members.size>=2) IconButton({
+                    val groupAction = {
                         resumeTyping=typing
                         focus.clearFocus()
                         savingGroup=true
-                    },Modifier.size(40.dp)) {
-                        JournalIcon(if(savedGroup!=null) JournalIcons.Bookmark else JournalIcons.BookmarkOutline,
-                            if(savedGroup!=null)"已存为常用群聊" else "存为常用群聊",Modifier.size(20.dp))
+                    }
+                    val groupIcon = if(savedGroup!=null) JournalIcons.Bookmark else JournalIcons.BookmarkOutline
+                    val groupLabel = if(savedGroup!=null) "已存为常用群聊" else "存为常用群聊"
+                    if (existing != null && members.size >= 2) {
+                        var options by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton({ options = true },Modifier.size(40.dp)) {
+                                JournalIcon(JournalIcons.More,"对话选项",Modifier.size(20.dp))
+                            }
+                            JournalActionMenu(options,{ options = false }) {
+                                JournalMenuOption(groupLabel,icon=groupIcon) { options = false; groupAction() }
+                                JournalMenuOption("移除对话", destructive=true, icon=JournalIcons.Trash) {
+                                    options = false; removing = true
+                                }
+                            }
+                        }
+                    } else if (existing != null) {
+                        IconButton({ removing = true },Modifier.size(40.dp)) {
+                            JournalIcon(JournalIcons.Trash,"移除对话",Modifier.size(18.dp),tint=SecondaryInk)
+                        }
+                    } else if (members.size >= 2) IconButton(groupAction, Modifier.size(40.dp)) {
+                        JournalIcon(groupIcon,groupLabel,Modifier.size(20.dp))
                     }
                     originals.firstOrNull()?.let { ref ->
                         IconButton({ showOriginal = true }, Modifier.semantics { contentDescription = "查看原图" }) {
                             PhotoThumbnail(photos, ref, Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)))
                         }
                     }
-                    if (!hasContent && existing != null) {
-                        TextButton({ stageHints(ChatHints()); save(emptyList(), partnerName.trim(), scene.trim(),emptyList()) }, enabled = ready) { Text("移除对话") }
-                    } else {
-                        ConfirmAction(if (existing == null) insertLabel else "保存修改", enabled = ready && hasContent) {
-                            val lines = messages.map { it.copy(text = it.text.trim()) }
-                            val output=if (draft.isBlank()) lines else lines + message(draft)
-                            stageHints(hints.only(output.mapNotNull{it.author?.id}.toSet()))
-                            save(output,
-                                partnerName.trim().ifBlank{members.defaultChatTitle()}, scene.trim(),members)
-                        }
+                    ConfirmAction(if (existing == null) insertLabel else "保存修改", enabled = ready && hasContent) {
+                        val lines = messages.map { it.copy(text = it.text.trim()) }
+                        val output=if (draft.isBlank()) lines else lines + message(draft)
+                        stageHints(hints.only(output.mapNotNull{it.author?.id}.toSet()))
+                        save(output, partnerName.trim().ifBlank{members.defaultChatTitle()}, scene.trim(),members)
                     }
                 }) {
                     // Leave a real gutter between the text fields and both icon targets.

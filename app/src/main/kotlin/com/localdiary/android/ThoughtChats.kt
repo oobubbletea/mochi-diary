@@ -3,9 +3,8 @@ package com.localdiary.android
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,6 +62,12 @@ internal class ThoughtChats(val drafts: DiaryDrafts, val key: String, draft: JSO
 
     fun edit(id: String) { slot = id }
     fun insert() { if (pending) menu = true else edit(NEW_CONVERSATION) }
+    fun remove(id: String) {
+        val chat = chats.find { it.id == id } ?: return
+        value = ThoughtTranscript(value.blocks.removeRange(chat.start, chat.end), value.links.withChat(id, ChatHints()))
+        drafts.saveConversation(key, drafts.conversationDay(key) ?: LocalDate.now().toEpochDay(), id, null)
+        pending = drafts.hasConversations(key)
+    }
 }
 
 @Composable
@@ -127,22 +132,9 @@ internal fun ThoughtChatButton(state: ThoughtChats, enabled: Boolean) {
 @Composable
 internal fun ThoughtChatAttachments(state: ThoughtChats, enabled: Boolean) {
     if (state.chats.isEmpty()) return
-    Column(Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (chat in state.chats) {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Paper)
-                .clickable(enabled = enabled, onClickLabel = "编辑对话") { state.edit(chat.id) }
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-                horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
-                JournalIcon(JournalIcons.Conversation, null, Modifier.size(19.dp), tint = SecondaryInk)
-                Column(Modifier.weight(1f)) {
-                    Text(chat.heading(), style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(chat.messages.first().text, style = MaterialTheme.typography.bodySmall,
-                        color = SecondaryInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                JournalIcon(JournalIcons.Forward, null, Modifier.size(16.dp), tint = SecondaryInk)
-            }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (chat in state.chats) key(chat.id) {
+            ThoughtChatCard(chat, state.key, editor = state, enabled = enabled)
         }
     }
 }
@@ -152,33 +144,78 @@ private fun DiaryPiece.Conversation.heading() =
         " · " + messages.size + " 条"
 
 @Composable
-internal fun ThoughtChatTimeline(row: Thought) {
+internal fun ThoughtChatTimeline(row: Thought, reading: Boolean = false) {
     val chats = remember(row.dialogue) { row.dialogue.thoughtChats() }
     for (chat in chats) key(chat.id) {
-        var expanded by rememberSaveable(row.id, chat.id) { mutableStateOf(false) }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardPaper)
-            .clickable(onClickLabel = if (expanded) "收起对话" else "展开对话") { expanded = !expanded }
-            .padding(horizontal = 13.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        ThoughtChatCard(chat, row.id, reading = reading)
+    }
+}
+
+@Composable
+private fun ThoughtChatCard(chat: DiaryPiece.Conversation, owner: String, editor: ThoughtChats? = null,
+                            enabled: Boolean = true, reading: Boolean = false) {
+    var expanded by rememberSaveable(owner, chat.id) { mutableStateOf(editor != null || reading) }
+    var menu by remember { mutableStateOf(false) }
+    var removing by rememberSaveable(owner, chat.id) { mutableStateOf(false) }
+    if (removing && editor != null) RemoveConversationPrompt({ removing = false }) {
+        if (enabled) editor.remove(chat.id)
+    }
+    val toggleLabel = if (expanded) "收起对话" else "展开对话"
+    val toggle = Modifier.clickable(onClickLabel = toggleLabel) { expanded = !expanded }
+    val labels = remember(chat.members) { chat.members.speakerLabels() }
+    val openEditor: (() -> Unit)? = if (enabled && editor != null) ({
+        expanded = true
+        editor.edit(chat.id)
+    }) else null
+    val editing = editor != null
+    val gesture = when {
+        reading -> Modifier
+        !editing -> toggle
+        enabled -> Modifier.journalHold("对话选项",chat.id) { menu = true }
+        else -> Modifier
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+        .background(if (editing || reading) Paper else CardPaper)
+        .then(gesture)
+        .padding(horizontal = 13.dp, vertical = if (editing) 5.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (editing) 0.dp else 5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).then(when {
+                editing -> Modifier.heightIn(min = 48.dp).then(toggle)
+                reading -> Modifier.heightIn(min = 36.dp).then(toggle)
+                else -> Modifier
+            }),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 JournalIcon(JournalIcons.Conversation, null, Modifier.size(16.dp), tint = SecondaryInk)
                 Text(chat.heading(), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
                     color = SecondaryInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                JournalIcon(JournalIcons.Chevron, if (expanded) "收起对话" else "展开对话",
+                JournalIcon(JournalIcons.Chevron, toggleLabel,
                     Modifier.size(16.dp).rotate(if (expanded) 180f else 0f), tint = SecondaryInk)
             }
-            val labels = remember(chat.members) { chat.members.speakerLabels() }
-            if (expanded) {
-                Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    chat.messages.forEach { ChatBubble(it, labels, null) }
+            if (editing) Box {
+                IconButton({ menu = true }, enabled = enabled) {
+                    JournalIcon(JournalIcons.More, "对话选项", Modifier.size(19.dp), tint = SecondaryInk)
                 }
-            } else {
-                for (line in chat.messages.take(2)) {
-                    val speaker = if (!line.mine && line.author == null) chat.partnerName.ifBlank { "对方" }
-                        else line.displaySpeaker(labels)
-                    Text("$speaker：" + line.text, style = MaterialTheme.typography.bodyMedium, fontFamily = journalSerif,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                JournalActionMenu(menu, { menu = false }) {
+                    JournalMenuOption("编辑对话", icon = JournalIcons.Pencil) { menu = false; openEditor?.invoke() }
+                    JournalMenuOption("移除对话", destructive = true, icon = JournalIcons.Trash) {
+                        menu = false; removing = true
+                    }
                 }
+            }
+        }
+        if (expanded) {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 300.dp),
+                contentPadding = PaddingValues(bottom = if (editing) 8.dp else 0.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(chat.messages.size) { index -> ChatBubble(chat.messages[index], labels, openEditor) }
+            }
+        } else if (!editing) {
+            for (line in chat.messages.take(2)) {
+                val speaker = if (!line.mine && line.author == null) chat.partnerName.ifBlank { "对方" }
+                    else line.displaySpeaker(labels)
+                Text("$speaker：" + line.text, style = MaterialTheme.typography.bodyMedium, fontFamily = journalSerif,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

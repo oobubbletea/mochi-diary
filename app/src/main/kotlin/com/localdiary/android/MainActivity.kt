@@ -254,11 +254,11 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
         androidx.compose.runtime.key(id, revision) { androidx.compose.foundation.lazy.rememberLazyListState() }
     }
 
-    var editingMeal by rememberSaveable {mutableStateOf<String?>(null)}
-    LaunchedEffect(thoughtRoute) { if(thoughtRoute==null) editingMeal=null }
+    var editingMoment by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(thoughtRoute) { if (editingMoment != thoughtRoute) editingMoment = null }
     // This sits above the transient loading overlay. The original editor can
     // be gone for several frames on rotation, until its Room query arrives.
-    var openedRevision by rememberSaveable(diaryRoute, thoughtRoute, editingMeal) {
+    var openedRevision by rememberSaveable(diaryRoute, thoughtRoute, editingMoment) {
         mutableStateOf<String?>(null)
     }
     fun resumeDraft(draft: DraftSummary) {
@@ -271,7 +271,7 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
             draft.key.startsWith("moment/") -> {
                 momentStart = null
                 thoughtRoute = draft.key.removePrefix("moment/")
-                editingMeal=thoughtRoute
+                editingMoment=thoughtRoute
             }
             else -> {
                 newDay = draft.day?.toEpochDay() ?: LocalDate.now().toEpochDay()
@@ -461,7 +461,8 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
             }
         },
     ) { insets ->
-        Column(Modifier.fillMaxSize().background(if (diaryRoute != null || (!visiting && (readingId != null || (thoughtRoute != null && !editingFood)))) CardPaper else Paper)
+        val writingNote = thoughtRoute != null && editingMoment == thoughtRoute && !editingFood
+        Column(Modifier.fillMaxSize().background(if (diaryRoute != null || (!visiting && (readingId != null || writingNote))) CardPaper else Paper)
             .padding(insets).then(if (diaryRoute != null) Modifier.consumeWindowInsets(insets) else Modifier).imePadding()) {
             val diaryId = diaryRoute
             val thoughtId = thoughtRoute
@@ -514,7 +515,7 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
                 edit={ record ->
                     if(visiting)endVisit()
                     if(record.kind==RecordKind.Diary)diaryRoute=record.id
-                    else { thoughtRoute=record.id; if(record.kind==RecordKind.Food)editingMeal=record.id }
+                    else { thoughtRoute=record.id; editingMoment=record.id }
                 },
                 locations=remember(entries,allMoments){ lazy {
                     (entries.mapNotNull{it.mapRecord()}+allMoments.mapNotNull{it.mapRecord()}).sortedByDescending{it.createdAt}
@@ -622,11 +623,12 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
                             Thought(thoughtId, now.toInstant().toEpochMilli(), now.zone.id, "", isFood = true, foodDetails = FoodDetails(FoodKind.Meal))
                         } else thoughts.firstOrNull { it.id == thoughtId } ?: food.firstOrNull { it.id == thoughtId }
                         if(existing!=null && !isFoodDraft(thoughtId)) MarkOpened((if(existing.isFood)"food/" else "thought/")+thoughtId)
-                        if (existing?.isFood==true && !isFoodDraft(thoughtId) && editingMeal!=thoughtId) {
-                            FoodReader(existing, photos, {thoughtRoute=null}, {editingMeal=thoughtId},commentFocus?.ref)
+                        if (existing != null && !isFoodDraft(thoughtId) && editingMoment != thoughtId) {
+                            if (existing.isFood) FoodReader(existing, photos, {thoughtRoute=null}, {editingMoment=thoughtId},commentFocus?.ref)
+                            else ThoughtReader(existing, photos, entries, {thoughtRoute=null}, {editingMoment=thoughtId}, commentFocus)
                         } else if (unreadable) {
                             UnreadableDraft {
-                                if (existing?.isFood == true && !isFoodDraft(thoughtId)) editingMeal = null
+                                if (existing != null && !isFoodDraft(thoughtId)) editingMoment = null
                                 else thoughtRoute = null
                             }
                         } else if (existing != null) {
@@ -634,7 +636,7 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
                             val revision = remember(opened) { opened?.editorRevision() }
                             if (openedRevision == null && revision != null && ChangedDraft(
                                     database, photos, thoughtId, false, revision, ::openDetachedDraft,
-                                    back = { if (existing.isFood) editingMeal = null else thoughtRoute = null }
+                                    back = { editingMoment = null }
                                 )) return@page
                             androidx.compose.runtime.SideEffect {
                                 if (openedRevision == null) openedRevision = revision
@@ -654,7 +656,7 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
                                 maps = maps, entries = entries, thought = existing, foodHistory = food, moments = thoughts,
                                 photos = photos,
                                 busy = busy,
-                                onBack = { if(existing.isFood && !isFoodDraft(thoughtId))editingMeal=null else thoughtRoute = null },
+                                onBack = { if(!isFoodDraft(thoughtId)) editingMoment=null else thoughtRoute = null },
                                 onSave = { text, sources, point, time, details, foodDetails, mood, _ ->
                                     val key = "moment/" + thoughtId
                                     val old = opened ?: existing.copy(id = UUID.randomUUID().toString())

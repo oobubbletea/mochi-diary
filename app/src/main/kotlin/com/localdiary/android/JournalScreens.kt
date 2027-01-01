@@ -403,16 +403,17 @@ internal fun QuickThoughtComposer(
             FeatureTip(Tip.Thought)
             val canPickWork=!busy && !copying && pendingLocationTime==null
             header?.let{ WorkMark(it,Modifier.fillMaxWidth().clickable(enabled=canPickWork,onClick=pickWork)) }
-            RecordInput(body, { body = it }, stringResource(R.string.quick_thought),
-                modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical=12.dp,horizontal=4.dp),
-                style=MaterialTheme.typography.bodyLarge, enabled = !busy, contentFont = journalSerif)
-            if (selected.isNotEmpty() || chats.chats.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth().heightIn(max=148.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThoughtChatAttachments(chats, canPickWork)
-                    if (selected.isNotEmpty()) Box(Modifier.heightIn(max=110.dp)) {
-                        PhotoStrip(photos, selected, size = 64, onView = { viewing = it }, onRemove = if (busy || copying) null else forget)
-                    }
+            val hasChats = chats.chats.isNotEmpty()
+            val scroll = rememberScrollState()
+            Column(Modifier.fillMaxWidth().weight(1f).then(if (hasChats) Modifier.verticalScroll(scroll) else Modifier),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RecordInput(body, { body = it }, stringResource(R.string.quick_thought),
+                    modifier = Modifier.fillMaxWidth().then(if (hasChats) Modifier.heightIn(min=72.dp) else Modifier.weight(1f))
+                        .padding(vertical=12.dp,horizontal=4.dp),
+                    style=MaterialTheme.typography.bodyLarge, enabled = !busy, contentFont = journalSerif)
+                ThoughtChatAttachments(chats, canPickWork)
+                if (selected.isNotEmpty()) Box(Modifier.heightIn(max=110.dp)) {
+                    PhotoStrip(photos, selected, size = 64, onView = { viewing = it }, onRemove = if (busy || copying) null else forget)
                 }
             }
             // Keep the recovery action in place when a save fails. A separate
@@ -589,7 +590,7 @@ internal fun RecordEditor(
     var pickMoment by rememberSaveable(recordKey) { mutableStateOf(false) }
     var chatSlot by rememberSaveable(recordKey) { mutableStateOf<String?>(null) }
     var chatMenu by rememberSaveable(recordKey) { mutableStateOf(false) }
-    val unfinishedChats = remember(recordKey, chatSlot) { isDiary && chatSlot == null && drafts.hasConversations(recordKey) }
+    val unfinishedChats = remember(recordKey, chatSlot, layout) { isDiary && chatSlot == null && drafts.hasConversations(recordKey) }
     val history = session.history
     var focusAfter by remember(recordKey) { mutableStateOf(if(position==null)null else
         pieces.filterIsInstance<DiaryPiece.Prose>().firstOrNull { it.run==activeRun && caret in it.start..it.end }?.key) }
@@ -1187,7 +1188,19 @@ internal fun RecordEditor(
                                 persistDraft()
                             }
                         }
-                        is DiaryPiece.Conversation -> DiaryConversation(piece, move = { moveBlock(piece) }) {
+                        is DiaryPiece.Conversation -> DiaryConversation(piece, move = { moveBlock(piece) }, remove = {
+                            if (!busy && !copying) {
+                                focus.clearFocus()
+                                val hints = diaryLinks.chats[piece.id]
+                                diaryLinks = diaryLinks.withChat(piece.id, ChatHints())
+                                val next = layout.writeConversation(piece.run,piece.start,piece.end,piece.id,emptyList())
+                                applyLayout(next, "已移除对话", chat = hints?.let { piece.id to it })
+                                activeRun = piece.run
+                                caret = piece.start
+                                persistDraft()
+                                drafts.saveConversation(recordKey, date.toEpochDay(), piece.id, null)
+                            }
+                        }) {
                             if (!busy && !copying) { focus.clearFocus(); chatSlot = piece.id }
                         }
                     }
