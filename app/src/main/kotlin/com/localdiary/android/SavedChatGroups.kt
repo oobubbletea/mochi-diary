@@ -209,9 +209,9 @@ internal fun PickChatGroup(groups:Map<String,SavedChatGroup>, close:()->Unit,
 internal fun RemoveChatGroup(id:String,group:SavedChatGroup,close:()->Unit) {
     val prefs=groupPreferences()
     JournalPrompt(close,{Text("从常用群聊移除「${group.title}」？")},
-        {TextButton({
+        {DeleteAction("移除"){
             if(prefs.groups()[id]==group)prefs.edit().remove(id).apply()
             close()
-        }){Text("移除")}},
+        }},
         dismissButton={TextButton(close){Text("取消")}})
 }

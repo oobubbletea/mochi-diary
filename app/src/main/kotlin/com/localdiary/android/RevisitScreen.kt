@@ -404,7 +404,7 @@ internal fun localDay(stamp: Long): LocalDate = java.time.Instant.ofEpochMilli(s
     if(row.kind=="wish") {WishDetail(row,records,busy,openRecord,back,edit,saveWish,remove);return}
     var deleting by rememberSaveable(row.id) { mutableStateOf(false) }
     var viewing by rememberSaveable(row.id) { mutableStateOf(false) }
-    SummaryPage("单条收藏",back,{RemoveMenu("取消收藏",!busy){deleting=true}}) {
+    SummaryPage("单条收藏",back,{IconButton({deleting=true},enabled=!busy){ JournalIcon(JournalIcons.Bookmark,"取消收藏",Modifier.size(20.dp)) }}) {
         Surface(shape=personalCard,color=CardPaper) {
         Column {
             PaperScene(Stationery.Album,row.title,"收藏于 "+localDay(row.createdAt).compactDate())
@@ -426,7 +426,7 @@ internal fun localDay(stamp: Long): LocalDate = java.time.Instant.ofEpochMilli(s
     }
     if(viewing) row.photos.firstOrNull()?.let { PhotoViewer(app.photos,it,row.photos,compareOwner="favorite/"+row.id) {viewing=false} }
     if(deleting) JournalPrompt({deleting=false},title={Text("取消这份收藏？")},
-        text={Text("关联的原记录会保留。")},confirmButton={TextButton({deleting=false;remove()},enabled=!busy){Text("删除")}},dismissButton={TextButton({deleting=false}){Text("取消")}})
+        text={Text("关联的原记录会保留。")},confirmButton={DeleteAction("删除",!busy){deleting=false;remove()}},dismissButton={TextButton({deleting=false}){Text("取消")}})
 }
 
 @Composable internal fun FavoriteSourceRow(item: Keepsake, record: RevisitRecord, photos: LocalPhotos,

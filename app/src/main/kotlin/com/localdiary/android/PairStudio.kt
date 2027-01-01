@@ -43,18 +43,21 @@ import kotlinx.coroutines.launch
     return review
 }
 
-@Composable internal fun PrintActions(print:Bitmap?, fileName:String, verify:(suspend ()->Boolean)?=null) {
+@Composable internal fun PrintActions(print:Bitmap?, fileName:String, verify:(suspend ()->Boolean)?=null, onBusy:(Boolean)->Unit={}) {
     val ctx=LocalContext.current
     val app=ctx.applicationContext as DiaryApplication
     val export = LocalDocumentExport.current
     var sending by remember { mutableStateOf<Boolean?>(null) }
     val scope=rememberCoroutineScope()
     val checkPrint=rememberPrintCheck(print,fileName)
+    val withPermission=rememberAlbumPermission()
+    var choosing by remember(print){mutableStateOf(false)}
     fun notice(s:String)=android.widget.Toast.makeText(ctx,s,android.widget.Toast.LENGTH_SHORT).show()
     val ready=print!=null && sending==null && !export.busy
-    fun send(share:Boolean) {
+    fun send(share:Boolean, album:Boolean=false) {
         if (sending!=null || print==null || export.busy) return
         sending=share
+        onBusy(true)
         scope.launch {
             suspend fun checkCurrent() {
                 if(verify?.invoke()==false)throw CardChanged("照片或留言有变化，请重新预览")
@@ -67,17 +70,32 @@ import kotlinx.coroutines.launch
                         checkCurrent()
                         ctx.startActivity(intent)
                     }
+                } else if(album) {
+                    app.saveInAlbum({checkCurrent()}) { write -> write(print) }
+                    notice("已保存到相册")
                 } else export.saveImage("$fileName.png",print,checkPrint)
             } catch(cancel:kotlinx.coroutines.CancellationException) { throw cancel }
               catch(changed:CardChanged){notice(changed.message ?: "请重新预览")}
               catch(_:Exception){notice(if(share)"分享失败，请重试" else "保存失败，请重试")}
-              finally {sending=null}
+              finally {sending=null;onBusy(false)}
         }
     }
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-        RaisedIconAction({send(false)},enabled=ready){
-            if(sending==false || export.preparingPrint===checkPrint)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp,color=DateAccent)
-            else JournalIcon(JournalIcons.Download,"保存图片",Modifier.size(21.dp))
+        Box {
+            RaisedIconAction({choosing=true},enabled=ready){
+                if(sending==false || export.preparingPrint===checkPrint)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp,color=DateAccent)
+                else JournalIcon(JournalIcons.Download,"保存图片",Modifier.size(21.dp))
+            }
+            JournalActionMenu(choosing && ready,{choosing=false}) {
+                JournalMenuOption("保存到相册",icon=JournalIcons.Photo) {
+                    choosing=false
+                    withPermission { send(false,album=true) }
+                }
+                JournalMenuOption("另存为文件",icon=JournalIcons.Download) {
+                    choosing=false
+                    send(false)
+                }
+            }
         }
         RaisedIconAction({send(true)},enabled=ready){
             if(sending==true)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp,color=DateAccent)

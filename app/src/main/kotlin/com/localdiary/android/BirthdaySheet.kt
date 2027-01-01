@@ -58,7 +58,7 @@ internal fun BirthdaySheet(existing: AnnualDay?, close: () -> Unit,
             if (error != null) Text(error,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
             AnnualWheels(picker)
             if (existing != null) {
-                TextButton(remove,enabled=!busy) { Text("移除生日", color = MaterialTheme.colorScheme.error) }
+                DeleteAction("移除生日",!busy,remove=remove)
             }
         }
     }

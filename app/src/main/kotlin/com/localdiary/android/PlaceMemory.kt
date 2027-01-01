@@ -20,8 +20,11 @@ import org.mapsforge.core.model.LatLong
 @Composable
 internal fun PlaceMemoryDialog(records: List<MapRecord>, anchor: MapRecord, onClose: () -> Unit, onFocus: (Place) -> Unit) {
     val db = (LocalContext.current.applicationContext as DiaryApplication).database
-    val members = remember(anchor.key, records) { records.filter { it.key == anchor.key ||
-        (anchor.placeGroup != null && it.placeGroup == anchor.placeGroup) }.map { it.key }.toSet() }
+    val members = remember(anchor.key, records) {
+        val sites = MapSites(records)
+        val point = sites.pinFor(anchor)
+        sites.groups(records)[point.lat to point.lon].orEmpty().map { it.key }.toSet()
+    }
     var chosen by remember(anchor.key) { mutableStateOf(members) }
     var query by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -36,11 +39,12 @@ internal fun PlaceMemoryDialog(records: List<MapRecord>, anchor: MapRecord, onCl
         ConfirmAction("保存", enabled = !busy && chosen != members) {
             busy = true
             scope.launch {
-                val group = if (chosen.size >= 2) anchor.placeGroup ?: UUID.randomUUID().toString() else null
+                val group = anchor.placeGroup ?: UUID.randomUUID().toString()
                 try {
                     db.withTransaction {
                         records.filter { it.key in (members + chosen) }.forEach {
-                            val target = group.takeIf { _ -> it.key in chosen }
+                            // Keep explicit splits separate even if the two fixes are only metres apart.
+                            val target = if (it.key in chosen) group else UUID.randomUUID().toString()
                             if (it.kind == MapKind.Diary) db.diaries().group(it.id, target) else db.thoughts().group(it.id, target)
                         }
                     }

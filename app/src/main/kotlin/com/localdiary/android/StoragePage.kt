@@ -115,7 +115,7 @@ private suspend fun DiaryApplication.storageSummary() = withContext(Dispatchers.
     maps.catalog.find { it.path == mapPath && !it.bundled && it.path in installed }?.let { pkg ->
         JournalPrompt({ mapPath = null }, title = { Text("移除${pkg.displayName}的离线地图？") },
             text = { Text("记录和定位会保留，可以随时重新下载地图。") },
-            confirmButton = { TextButton({
+            confirmButton = { DeleteAction("移除"){
                 mapPath = null
                 status = ""
                 operation.run("移除失败，请重试") {
@@ -123,7 +123,7 @@ private suspend fun DiaryApplication.storageSummary() = withContext(Dispatchers.
                     status = "已移除离线地图"
                     revision++
                 }
-            }) { Text("移除") } }, dismissButton = { TextButton({ mapPath = null }) { Text("取消") } })
+            } }, dismissButton = { TextButton({ mapPath = null }) { Text("取消") } })
     }
 }
 

@@ -52,19 +52,21 @@ internal fun sharedDays(p:Person,linked:List<PersonRecord>,diaries:List<DiaryEnt
         if(record.key in meet) (d?.mapRecord() ?: m?.mapRecord())?.let {places.add(it)}
         if(d!=null) sources[record.key]=CalendarRecord.Diary(d,zone)
         else if(m!=null) sources[record.key]=CalendarRecord.Moment(m)
-        if(d!=null && "<!-- diary-chat:" in d.markdown) DiaryPhotoLayout.from(d.markdown,d.photos,d.photoOffsets).pieces()
-            .filterIsInstance<DiaryPiece.Conversation>().filter { chat ->
-                if(chat.members.isEmpty())chat.partnerName.trim().lowercase() in names
-                else chat.messages.any{it.author?.id==p.id}
-            }
-            .forEach { chat ->
-                chats.add(record to chat)
-                if (record.key !in quotes) {
-                    chat.messages.firstOrNull { !it.mine && it.author?.id==p.id }?.let {
-                        quotes[record.key]=p.name+"："+it.text
-                    }
-                }
-            }
+        val conversations=when {
+            d!=null && "<!-- diary-chat:" in d.markdown ->
+                DiaryPhotoLayout.from(d.markdown,d.photos,d.photoOffsets).pieces().filterIsInstance<DiaryPiece.Conversation>()
+            m!=null && !m.isFood -> m.dialogue.thoughtChats()
+            else -> emptyList()
+        }
+        for (chat in conversations) {
+            // Linked identities take precedence over matching names. A silent
+            // group member or a mention in someone else's line isn't a speaker.
+            val legacy=chat.members.isEmpty() && chat.partnerName.trim().lowercase() in names
+            val spoken=chat.messages.firstOrNull { !it.mine && (legacy || it.author?.id==p.id) }
+            if (!legacy && spoken==null) continue
+            chats.add(record to chat)
+            if (spoken!=null && record.key !in quotes) quotes[record.key]=p.name+"："+spoken.text
+        }
     }
     return SharedDays(linked.minOfOrNull{it.date},linked.filter {it.key in meet && it.date<=today}.maxOfOrNull{it.date},places,sources,chats,quotes)
 }
@@ -239,8 +241,8 @@ internal fun sharedDays(p:Person,linked:List<PersonRecord>,diaries:List<DiaryEnt
                 items(days.talks) { (record,chat) ->
                     PersonalPaper {
                         Row(Modifier.fillMaxWidth().clickable {open(record)}.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Text(record.date.format(fullDateFormat),Modifier.weight(1f),style=MaterialTheme.typography.labelMedium,color=SecondaryInk)
-                            JournalIcon(JournalIcons.Forward,"打开日记",Modifier.size(16.dp))
+                            Text(record.date.format(fullDateFormat)+" · "+record.type,Modifier.weight(1f),style=MaterialTheme.typography.labelMedium,color=SecondaryInk)
+                            JournalIcon(JournalIcons.Forward,"打开"+record.type,Modifier.size(16.dp))
                         }
                         DiaryConversation(chat)
                     }
@@ -282,7 +284,7 @@ internal fun sharedDays(p:Person,linked:List<PersonRecord>,diaries:List<DiaryEnt
 
 @Composable private fun SharedMap(app:DiaryApplication,places:List<MapRecord>) {
     val files by app.maps.installed.collectAsState()
-    val grouped=remember(places){places.groupBy {it.point.lat to it.point.lon}}
+    val grouped=remember(places){MapSites(places).groups(places)}
     var selected by rememberSaveable {mutableIntStateOf(-1)}
     val pins=remember(grouped) { grouped.map { (pair,values)->DiaryPin(Place(pair.first,pair.second),values.size) } }
     val camera=remember(pins,selected) {

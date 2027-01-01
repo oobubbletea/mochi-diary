@@ -93,11 +93,9 @@ internal fun DiaryMapScreen(maps: OfflineMaps, entries: List<DiaryEntry>, though
     val until = dates.getOrNull(step)
     val filtered = remember(relevant,until) { if(until==null)relevant else relevant.filter{it.date<=until} }
     val dayRecords = remember(filtered,until) { filtered.takeWhile { it.date == until } }
-    val anchors = remember(records) {
-        records.filter { it.placeGroup != null }.groupBy { it.placeGroup }.mapValues { (_, members) -> members.minBy { it.key }.point }
-    }
-    fun pinFor(record: MapRecord) = anchors[record.placeGroup] ?: record.point
-    val groups = remember(filtered, anchors) { filtered.groupBy { pinFor(it).let { point -> point.lat to point.lon } } }
+    val sites = remember(records) { MapSites(records) }
+    fun pinFor(record: MapRecord) = sites.pinFor(record)
+    val groups = remember(filtered, sites) { sites.groups(filtered) }
     var focusLat by rememberSaveable { mutableStateOf<Double?>(null) }
     var focusLon by rememberSaveable { mutableStateOf<Double?>(null) }
     // The review belongs to a pin, not to whichever rows Room has emitted so far.
@@ -339,10 +337,8 @@ internal fun DiaryMapScreen(maps: OfflineMaps, entries: List<DiaryEntry>, though
                 } else if (selected.isEmpty() && dayRecords.isNotEmpty()) {
                     MapDayRecords(dayRecords, filtered.size, ::focusRecord, ::openRecord)
                 } else if (selected.isEmpty() && searchName == null) {
-                    Text(if (pins.isEmpty()) "还没有带地点的${filter?.label ?: "记录"}" else "记录了 ${pins.size} 个地点",
+                    Text(if (pins.isEmpty()) "还没有带地点的${filter?.label ?: "记录"}" else "${pins.size} 个地点 · ${filtered.size} 条记录",
                         style = MaterialTheme.typography.titleMedium)
-                    Text(if (pins.isEmpty()) "保存地点后，就能在地图上回看。" else "点地图上的标记，回看在这里留下的记录。",
-                        style = MaterialTheme.typography.bodySmall, color = SecondaryInk)
                 } else if (selected.isNotEmpty()) {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                         itemVerticalAlignment = Alignment.CenterVertically) {

@@ -164,7 +164,7 @@ internal fun LazyListScope.linkedRecords(records:List<RevisitRecord>,keys:List<S
     }
     val linked=remember(records,row.recordKeys){collectionRecords(row,records)}
     SummaryHeading("想做的小事",{if(!busy)back()}){
-        RemoveMenu("删除小事",!busy){deleting=true}
+        DeleteAction("删除小事",!busy){deleting=true}
         RaisedIconAction(edit,enabled=!busy){JournalIcon(JournalIcons.Pencil,"编辑")}
     }
     LazyColumn(Modifier.fillMaxSize(),contentPadding=personalInsets,verticalArrangement=Arrangement.spacedBy(12.dp)){

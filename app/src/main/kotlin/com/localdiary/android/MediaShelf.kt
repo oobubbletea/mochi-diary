@@ -161,7 +161,7 @@ private enum class WorkExit { Cancel, Remove }
             text = { Text("这次填写的书影音不会保留。") },
             confirmButton = { TextButton({ asking = null }) { Text("继续编辑") } },
             dismissButton = { TextButton({ if (removing) choose(null) else close() }) {
-                Text(if (removing) "确认移除" else "放弃修改")
+                if(removing) JournalIcon(JournalIcons.Trash,"确认移除") else Text("放弃修改")
             } })
         return
     }
@@ -248,7 +248,7 @@ private enum class WorkExit { Cancel, Remove }
                     }
                 }
             }
-            if(note!=null) TextButton({exit(WorkExit.Remove)},enabled=!stale) {Text("移除书影音")}
+            if(note!=null) DeleteAction("移除书影音",!stale){exit(WorkExit.Remove)}
         }
     }
 }

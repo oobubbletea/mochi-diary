@@ -293,7 +293,9 @@ private const val previewUrl="https://diary.invalid/preview.html"
         }
     }
     PanelPage("分享网页",close,actions={
-        TextButton({build()},enabled=!unavailable && selected.isNotEmpty() && !busy && pictures!=null){Text("预览")}
+        RaisedIconAction({build()},enabled=!unavailable && selected.isNotEmpty() && !busy && pictures!=null){
+            JournalIcon(JournalIcons.Preview,"预览",Modifier.size(22.dp))
+        }
     }) {
         if(unavailable){
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),

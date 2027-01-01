@@ -117,13 +117,11 @@ internal fun RecordComments(id: String, diary: Boolean, comments: List<RecordCom
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
             if (tools==null && comments.isNotEmpty()) Text("评论", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            TextButton(enabled = !write.busy,onClick = {
+            IconButton(enabled = !write.busy,onClick = {
                 write.clearError()
                 draft = CommentDraft(source = revision?.invoke())
             }) {
-                JournalIcon(JournalIcons.Conversation, null, Modifier.size(17.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("写评论")
+                JournalIcon(JournalIcons.Conversation, "写评论", Modifier.size(21.dp))
             }
             if(tools!=null) {
                 Spacer(Modifier.weight(1f))
@@ -191,7 +189,7 @@ internal fun RecordComments(id: String, diary: Boolean, comments: List<RecordCom
         }
     }
     JournalPage(if(original != null) "编辑评论" else "写评论", exit, actions = {
-        if (original != null && !canCopy) RemoveMenu("删除评论",!write.busy){write.clearError();confirmDelete=true}
+        if (original != null && !canCopy) DeleteAction("删除评论",!write.busy){write.clearError();confirmDelete=true}
         if (!canCopy) ConfirmAction("保存评论", edit.body.isNotBlank() && !write.busy) { submit() }
     },canDismiss=!write.busy) {
         Letterhead(Stationery.Dusk,"写给那时的自己", (original?.time()?.toLocalDate() ?: java.time.LocalDate.now()).compactDate())
@@ -233,6 +231,6 @@ internal fun RecordComments(id: String, diary: Boolean, comments: List<RecordCom
             Column { Text("原来的记录会保留。")
                 write.error?.let {Text(it,color=MaterialTheme.colorScheme.error)} }
         },canDismiss=!write.busy,confirmButton={
-            TextButton(enabled=!write.busy,onClick={ submit(delete = true) }) {Text(if(write.busy) "正在删除" else "删除")}
+            DeleteAction("删除",!write.busy){ submit(delete=true) }
         },dismissButton={TextButton(enabled=!write.busy,onClick={confirmDelete=false}) {Text("取消")}})
 }

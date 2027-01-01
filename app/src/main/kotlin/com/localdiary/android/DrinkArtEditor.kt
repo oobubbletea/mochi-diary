@@ -153,7 +153,7 @@ import kotlinx.coroutines.withContext
                     Text("恢复默认图案，保留所有饮品记录。",Modifier.padding(horizontal=18.dp))
                     Row(Modifier.align(Alignment.End)){
                         TextButton({deleting=false}){Text("取消")}
-                        TextButton({save(true)},enabled=!busy){Text("移除",color=MaterialTheme.colorScheme.error)}
+                        DeleteAction("移除图案",!busy){save(true)}
                     }
                 } else TextButton({deleting=true},enabled=!busy,modifier=Modifier.align(Alignment.CenterHorizontally)){Text("恢复默认图案")}
             }

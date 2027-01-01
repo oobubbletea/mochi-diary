@@ -178,7 +178,9 @@ internal fun PlacePicker(maps: OfflineMaps, entries: List<DiaryEntry>, existing:
                 }
             }
             Spacer(Modifier.weight(1f))
-            TextButton({ waitingForLocation = true; status = "正在定位…"; locate() }, enabled = !waitingForLocation) { Text("使用当前位置") }
+            IconButton({ waitingForLocation = true; status = "正在定位…"; locate() }, enabled = !waitingForLocation) {
+                JournalIcon(JournalIcons.Locate,"使用当前位置",Modifier.size(22.dp))
+            }
         }
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp))) {
             DiaryBasemap(files, Camera(Place(startLat, startLon), zoom, move),
@@ -199,7 +201,8 @@ internal fun PlacePicker(maps: OfflineMaps, entries: List<DiaryEntry>, existing:
             placeholder = { Text("例如：家附近的公园") },
             singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton({ onSave(null) }, enabled = point != null || existing != null) { Text("清除地点") }
+            if(point!=null || existing!=null) DeleteAction("清除地点") { onSave(null) }
+            else Spacer(Modifier.width(48.dp))
             ConfirmAction("使用此地点", enabled = point != null && !waitingForLocation && !resolving) {
                 onSave(point)
             }

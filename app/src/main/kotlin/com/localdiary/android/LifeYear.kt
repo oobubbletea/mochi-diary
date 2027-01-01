@@ -88,10 +88,10 @@ internal fun lifeYear(year:Int, entries:List<DiaryEntry>, notes:List<Thought>, f
     }}
     var first by rememberSaveable {mutableStateOf(false)}
     val (showName,setShowName)=rememberPrintChoice(story?.friend?.person?.let{listOf(year.toString(),it.id,it.name)})
-    val op=rememberSaveOperation()
-    SummaryHeading("${year} 年生活手记",{if(!op.busy)back()})
+    var printing by remember { mutableStateOf(false) }
+    SummaryHeading("${year} 年生活手记",{if(!printing)back()})
     JournalSegments(listOf(false,true),first,{if(it)"那些第一次" else "分享长图"},
-        Modifier.padding(horizontal=16.dp,vertical=6.dp),enabled=!op.busy){first=it}
+        Modifier.padding(horizontal=16.dp,vertical=6.dp),enabled=!printing){first=it}
     val data=story
     if(data==null) { LinearProgressIndicator(Modifier.fillMaxWidth());return }
     if(data.days==0){JournalEmptyState("这一年还没有记录","");return}
@@ -120,7 +120,6 @@ internal fun lifeYear(year:Int, entries:List<DiaryEntry>, notes:List<Thought>, f
     } }
     val export = LocalDocumentExport.current
     val bitmap=image
-    val checkPrint=rememberPrintCheck(bitmap,year.toString())
     Column(Modifier.fillMaxSize()) {
     val scroll=rememberScrollState()
     Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal=16.dp,vertical=6.dp).clip(personalCard),contentAlignment=Alignment.Center) {
@@ -129,19 +128,14 @@ internal fun lifeYear(year:Int, entries:List<DiaryEntry>, notes:List<Thought>, f
         }
         if(bitmap==null)CircularProgressIndicator()
     }
-    op.error?.let{Text(it,Modifier.padding(horizontal=20.dp))}
     Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        if(data.friend!=null) Row(Modifier.weight(1f).clip(CircleShape).clickable(enabled=!op.busy && !export.busy) { setShowName(!showName) }.padding(6.dp),
+        if(data.friend!=null) Row(Modifier.weight(1f).clip(CircleShape).clickable(enabled=!printing && !export.busy) { setShowName(!showName) }.padding(6.dp),
             verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             JournalSelectionMark(showName)
             Text("显示朋友名字",style=MaterialTheme.typography.labelMedium)
         } else Spacer(Modifier.weight(1f))
-        FilledTonalButton({bitmap?.let { export.saveImage("${year}年生活手记.png",it,checkPrint) }},enabled=bitmap!=null&&!op.busy&&!export.busy) {Text("保存")}
-        Button({if(bitmap!=null)op.run("分享失败，请重试"){
-            app.shareImage(bitmap){intent->checkPrint();context.startActivity(intent)}
-        }},
-            enabled=bitmap!=null&&!op.busy&&!export.busy,colors=ButtonDefaults.buttonColors(containerColor=Ink,contentColor=CardPaper)){Text("分享")}
+        PrintActions(bitmap,"${year}年生活手记",onBusy={printing=it})
     }
 }
 }

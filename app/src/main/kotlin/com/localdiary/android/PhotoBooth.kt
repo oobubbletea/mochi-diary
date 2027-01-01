@@ -396,7 +396,7 @@ private data class StripPreview(val image:Bitmap,val files:List<PhotoFileStamp>)
                     if(missing>=0){
                         QuietText(if(refs.size-remaining==1)"第 ${missing+1} 张照片已不可用" else "${refs.size-remaining} 张照片已不可用")
                         if(canFill)TextButton({onChoose(missing)}){Text("补第 ${missing+1} 格")}
-                        if(remaining>0)TextButton(onRemoveEmpty){Text("移除空位")}
+                        if(remaining>0)DeleteAction("移除空位",remove=onRemoveEmpty)
                         if(!canFill && remaining==0)TextButton(onRetry){Text("重新读取")}
                     } else {
                         QuietText("照片暂时无法读取")

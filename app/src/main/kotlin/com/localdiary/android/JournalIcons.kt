@@ -62,7 +62,7 @@ internal object JournalIcons {
             Brush(b,style).draw()
             return b.build()
         }
-        if(painted)variants[key]=Appearance.entries.filterNot{it==Appearance.SOFT}.associateWith(::drawFor)
+        if(painted && name!="Trash")variants[key]=Appearance.entries.filterNot{it==Appearance.SOFT}.associateWith(::drawFor)
         return drawFor(Appearance.SOFT)
     }
     val Diary=art("Diary"){
@@ -320,10 +320,11 @@ internal object JournalIcons {
         fill(tone(deepSage,0xffd8877a),"M5 6Q5 2 8 2H16Q19 2 19 6L18.6 21Q18 23 12 17Q5 23 5 21Z")
         stroke(tone(paper,0xfffff9ec),1.9f,"M9 7L15 7")
     }
+    // Destructive actions keep their warning colour even in the monochrome palette.
     val Trash=art("Trash"){
-        fill(tone(shade,0xff948981),"M4.5 8H19L18 19Q18 22 14 22H9Q6 22 6 19Z")
-        stroke(tone(pencil,0xff594a45),2.6f,"M3.6 5L20.4 5M9.6 3L14 3")
-        stroke(tone(paper,0xfffff9ec),1.7f,"M9 11L9.5 18M15 11L14.5 18")
+        fill(0xffd96360,"M4.5 8H19.5L18.4 19Q18.1 22 15 22H9Q6 22 5.6 19Z")
+        stroke(0xffbf4949,2.6f,"M3.6 5H20.4M9.6 2.6H14.4")
+        stroke(paper,1.7f,"M9.4 11L9.8 18M14.6 11L14.2 18")
     }
     val Clock=art("Clock"){
         dot(tone(pencil,0xff52616c),12f,12f,10.4f);dot(tone(sky,0xffd9e7e5),12f,12f,8.3f)
@@ -355,6 +356,15 @@ internal object JournalIcons {
     val Reset=art("Reset",false){
         stroke(tone(ink,0xff594a45),2.1f,"M3 4Q2.5 8 3 10L8 9.6M3 9C7 -1 21 2 21 12C21 22 8 24 4 16")
     }
+    val Preview=art("Preview"){
+        fill(deepBlue,"M1 12Q5 4 12 4Q19 4 23 12Q19 20 12 20Q5 20 1 12Z")
+        fill(paper,"M3.7 12Q7 6.5 12 6.5Q17 6.5 20.3 12Q17 17.5 12 17.5Q7 17.5 3.7 12Z")
+        dot(deepBlue,12f,12f,4.2f)
+        dot(paper,13.5f,10.6f,1.2f)
+    }
+    val SwapSides=art("SwapSides"){
+        stroke(deepBlue,2.4f,"M4 8H20L16 4M20 16H4L8 20")
+    }
     val ZoomIn=art("ZoomIn",false){
         stroke(ink,2f,"M17.5 10.2C17.5 14.4 14.4 17.5 10.2 17.5C6 17.5 2.9 14.4 2.9 10.2C2.9 6 6 2.9 10.2 2.9C14.4 2.9 17.5 6 17.5 10.2ZM15.6 15.6L21 21M7 10.2H13.4M10.2 7V13.4")
     }
@@ -371,6 +381,14 @@ internal object JournalIcons {
     val Play=art("Play",false){fill(ink,"M6 5Q6 2 9 4L20 11Q22 12 20 14L9 21Q6 22 6 19Z")}
     val Pause=art("Pause",false){stroke(ink,4f,"M7.7 5V19M16.3 5V19")}
     val Plus=art("Plus",false){stroke(ink,2.2f,"M4 12Q11 11.7 20 12M12 4Q11.7 12 12 20")}
+    val InsertBefore=art("InsertBefore"){
+        stroke(deepSage,2.3f,"M8 6H16M12 2V10")
+        fill(blue,"M5 13H19Q22 13 22 16V18Q22 21 19 21H5Q2 21 2 18V16Q2 13 5 13Z")
+    }
+    val InsertAfter=art("InsertAfter"){
+        fill(blue,"M5 3H19Q22 3 22 6V8Q22 11 19 11H5Q2 11 2 8V6Q2 3 5 3Z")
+        stroke(deepSage,2.3f,"M8 18H16M12 14V22")
+    }
     val NewRecord=art("NewRecord",false){stroke(ink,2.8f,"M5 12Q11 11.8 19 12M12 5Q11.8 12 12 19")}
     val Send=art("Send",false){stroke(ink,2.4f,"M12 21L12 4M5 11Q8 7 12 4L19 11")}
     val Close=art("Close",false){stroke(ink,2.25f,"M5.5 5.5Q13 12.5 18.5 18.5M18.5 5.5Q13 11.5 5.5 18.5")}

@@ -130,18 +130,9 @@ import java.util.UUID
 }
 
 @Composable
-internal fun RemoveMenu(label:String, enabled:Boolean, remove:()->Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton({open=true},enabled=enabled) {
-            JournalIcon(JournalIcons.More,"更多操作",Modifier.size(20.dp),tint=SecondaryInk)
-        }
-        JournalActionMenu(open,{open=false}) {
-            JournalMenuOption(label,destructive=true,icon=JournalIcons.Trash) {
-                open=false
-                if(enabled)remove()
-            }
-        }
+internal fun DeleteAction(label:String, enabled:Boolean=true, modifier:Modifier=Modifier, remove:()->Unit) {
+    IconButton(remove,modifier.background(androidx.compose.ui.graphics.Color(0xffffeeee),CircleShape),enabled=enabled) {
+        JournalIcon(JournalIcons.Trash,label,Modifier.size(21.dp))
     }
 }
 

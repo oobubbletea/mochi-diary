@@ -101,7 +101,7 @@ internal fun PhotoOrder(selected:List<String>,photos:LocalPhotos,cache:LruCache<
             val unit = if (includeVideos) "项" else "张"
             Text("已选 ${selected.size} $unit$hint", Modifier.weight(1f).padding(start=4.dp), color=SecondaryInk,
                 style=MaterialTheme.typography.bodySmall)
-            TextButton(openPreview ?: {preview=true}) { Text("预览",style=MaterialTheme.typography.labelMedium) }
+            IconButton(openPreview ?: {preview=true}) { JournalIcon(JournalIcons.Preview,"预览",Modifier.size(22.dp)) }
         }
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
         LazyRow(state=state,modifier=Modifier.weight(1f).height(size+14.dp).pointerInput(state,step){
@@ -180,7 +180,7 @@ internal fun PhotoOrder(selected:List<String>,photos:LocalPhotos,cache:LruCache<
                 }
             }
         }
-        if (oneRow) TextButton(openPreview ?: {preview=true}) { Text("预览",style=MaterialTheme.typography.labelMedium) }
+        if (oneRow) IconButton(openPreview ?: {preview=true}) { JournalIcon(JournalIcons.Preview,"预览",Modifier.size(22.dp)) }
         }
     }
 }

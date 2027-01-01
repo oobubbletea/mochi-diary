@@ -38,13 +38,13 @@ internal fun resolveDiaryMoods(ids: List<String>): List<Mood> =
 private const val maxMoods = 2
 
 @Composable
-internal fun MoodSummary(selected: List<String>) {
+internal fun MoodSummary(selected: List<String>,play:Boolean=false) {
     if (selected.isEmpty()) return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         selected.forEach { id ->
             diaryMoods.find { it.id == id }?.let { mood ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    DiaryFace(mood, Modifier.size(25.dp))
+                    DiaryFace(mood, Modifier.size(25.dp),play=play)
                     Text(mood.label, color = SecondaryInk, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -92,7 +92,7 @@ internal fun DiaryMoodPicker(selected: List<String>, enabled: Boolean, onChange:
                         pending = ArrayList(if (checked) pending - mood.id else pending + mood.id)
                     }.alpha(if (available) 1f else .45f).padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    DiaryFace(mood, Modifier.size(52.dp).moodPop(checked))
+                    DiaryFace(mood, Modifier.size(52.dp),play=checked)
                     Text(mood.label, style = MaterialTheme.typography.bodySmall, color = Ink)
                 }
             }

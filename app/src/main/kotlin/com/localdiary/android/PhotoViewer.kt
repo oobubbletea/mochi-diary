@@ -118,7 +118,7 @@ internal fun PhotoViewer(photos: LocalPhotos, reference: String, group: List<Str
             CenteredBar(Modifier.heightIn(min=52.dp).padding(horizontal=8.dp),shortTitle=true,leading={
                 if (pickerControl != null) IconButton(onClose) { JournalIcon(JournalIcons.Close, stringResource(R.string.close)) }
                 else if(go!=null && current!=null) TextButton({go(current)}){Text("查看原记录")}
-                else if (onViewDay != null) TextButton(onViewDay) { Text("查看当天") }
+                else if (onViewDay != null) IconButton(onViewDay) { JournalIcon(JournalIcons.Calendar,"查看当天",Modifier.size(20.dp)) }
             },trailing={
                 if(shortcuts!=null && origin!=null && onCrop==null)IconButton(rememberBookmark(origin.key,origin.ref)){
                     JournalIcon(JournalIcons.Bookmark,"收藏当前内容",Modifier.size(20.dp))

@@ -56,7 +56,8 @@ class ArchiveChecks : Instrumentation() {
         locationScenario?.let { scenario ->
             val report = Bundle()
             val passed = runCatching {
-                if(scenario=="thoughtChat"){verifyDeepUi(navigation=scenario);return@runCatching}
+                if(scenario=="diaryFaces"){checkDiaryFaces(targetContext.applicationContext as DiaryApplication);return@runCatching}
+                if(scenario in listOf("thoughtChat","readerAlbum","chatOrder","friendRemoval")){verifyDeepUi(navigation=scenario);return@runCatching}
                 if(scenario=="flowerCalendar"){ verifyFlowerCalendar(); return@runCatching }
                 if(scenario=="groupWindow"){verifyGroupWindow();return@runCatching}
                 if(scenario in listOf("profileEditing","visitSearch","collectionSearch","collectionPlace","editorCorners")){verifyDeepUi(navigation=scenario);return@runCatching}

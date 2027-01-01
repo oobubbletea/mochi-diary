@@ -221,7 +221,6 @@ private suspend fun Instrumentation.checkCommentEditor(db: DiaryDatabase, id: St
         check(saved().map { it.text } == listOf("同时更新的留言", mine))
 
         tap("编辑评论")
-        tap("更多操作")
         tap("删除评论")
         db.changeComment(id, true, firstComment.id, "确认前的新内容")
         tap("删除")

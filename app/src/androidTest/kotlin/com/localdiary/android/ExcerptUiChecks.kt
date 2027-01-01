@@ -59,7 +59,7 @@ internal fun Instrumentation.verifyExcerptUi() {
         it.text?.contains(name) == true || it.contentDescription?.contains(name) == true
     }
     fun tap(name: String) {
-        var item = if (name == "预览") await(name) { it.text?.toString() == name && it.isEnabled }
+        var item = if (name == "预览") await(name) { it.contentDescription?.toString() == name && it.isEnabled }
             else find(name)
         while (!item.isClickable) item = item.parent ?: error("Not clickable $name")
         check(item.isEnabled && item.performAction(Node.ACTION_CLICK)) { "Cannot tap $name" }

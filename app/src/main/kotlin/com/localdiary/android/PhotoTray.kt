@@ -46,13 +46,13 @@ import com.localdiary.android.data.LocalPhotos
         if(open){
             Column(Modifier.widthIn(min=48.dp,max=72.dp).heightIn(min=52.dp).clip(personalCard)
                 .clickable(role=Role.Button,onClickLabel="收起照片托盘",onClick=toggle)
-                .semantics{stateDescription=status},horizontalAlignment=Alignment.CenterHorizontally,
+                .semantics{stateDescription=status;contentDescription="收起照片托盘"},horizontalAlignment=Alignment.CenterHorizontally,
                 verticalArrangement=Arrangement.Center) {
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                     JournalIcon(JournalIcons.Stack,null,Modifier.size(16.dp))
                     Text("$left",Modifier.clearAndSetSemantics{},style=MaterialTheme.typography.labelMedium,maxLines=1)
                 }
-                Text("收起",style=MaterialTheme.typography.labelSmall,color=SecondaryInk,maxLines=1)
+                JournalIcon(JournalIcons.Chevron,null,Modifier.size(16.dp),tint=SecondaryInk)
             }
             Spacer(Modifier.width(4.dp))
             // Choose a useful starting point on reopen, without scrolling underneath a tap.

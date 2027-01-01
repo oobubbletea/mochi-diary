@@ -33,6 +33,12 @@ internal fun JournalMenuOption(label: String, selected: Boolean? = null, destruc
         .background(if (selected == true) QuietSurface else Color.Transparent).then(action)
         .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
+        if (icon === JournalIcons.Trash) {
+            Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+                JournalIcon(icon,label,Modifier.size(21.dp))
+            }
+            return@Row
+        }
         JournalIcon(icon, null, Modifier.size(20.dp), tint = Ink)
         Spacer(Modifier.width(12.dp))
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,

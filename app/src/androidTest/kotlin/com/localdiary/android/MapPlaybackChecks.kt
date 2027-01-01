@@ -28,7 +28,31 @@ import kotlin.math.abs
 import org.mapsforge.core.model.LatLong
 import org.mapsforge.map.android.view.MapView
 
+private fun checkMapSites() {
+    fun row(id:Int, metres:Double, label:String, group:String?=null) =
+        MapRecord(id.toString(),MapKind.entries[id%3],Place(22.6+metres/111200,114.0,label),
+            LocalDate.of(2026,12,10),id.toLong(),"","",emptyList(),group)
+    fun count(vararg rows:MapRecord) = MapSites(rows.toList()).groups(rows.toList()).size
+    val dorm = List(7) { row(it,it*.85,listOf("宿舍","南山区 · 宿舍附近","宿舍 ","","南山区","宿舍","宿舍")[it]) }
+    val sites = MapSites(dorm.reversed())
+    check(sites.groups(dorm).values.single()==dorm)
+    check(sites.groups(dorm.filter { it.kind==MapKind.Food }).size==1)
+    check(sites.pinFor(dorm.last())==dorm.first().point)
+    check(count(row(0,0.0,""),row(1,6.0,""),row(2,70.0,""))==2)
+    check(count(row(0,0.0,"南方科技大学"),row(1,850.0,"南山区 · 南方科技大学附近"))==1)
+    check(count(row(0,0.0,"海湾公园"),row(1,680.0,"海湾公园"),row(2,55000.0,"海湾公园"))==2)
+    check(count(row(0,0.0,"中心商场"),row(1,350.0,"中心商场"))==1)
+    check(count(row(0,0.0,"春风小区"),row(1,90.0,"春风小区附近"))==1)
+    check(count(row(0,0.0,"社区超市"),row(1,5.0,"花店"))==2)
+    check(count(row(0,0.0,"南山区"),row(1,600.0,"南山区"))==2)
+    check(count(row(0,0.0,"图书馆"),row(1,5.0,"咖啡馆"))==2)
+    check(count(row(0,0.0,"咖啡馆"),row(1,120.0,"咖啡馆"),row(2,240.0,"咖啡馆"))==2)
+    check(count(row(0,0.0,"东门","campus"),row(1,3000.0,"西门","campus"))==1)
+    check(count(row(0,0.0,"宿舍","a"),row(1,5.0,"宿舍","b"))==2)
+}
+
 internal fun Instrumentation.verifyMapPlayback() {
+    checkMapSites()
     val app = targetContext.applicationContext as DiaryApplication
     check(app.packageName.endsWith(".daycheck"))
     val firstDay = LocalDate.of(2026, 6, 1)
@@ -65,6 +89,9 @@ internal fun Instrumentation.verifyMapPlayback() {
     val port = entry(lastDay, "小城南岸", MacauCenter, "归来的船")
     val note = Thought("map-bay", noon(middleDay), zone.id, "海风吹来一封信",
         latitude = bay.lat, longitude = bay.lon, placeName = bay.name)
+    var showingDorm by mutableStateOf(true)
+    val dorm = List(7) { i -> entry(firstDay.plusDays(i.toLong()),
+        if(i%2==0) "宿舍" else "宿舍附近",Place(30.2659+i*.000008,120.119),"第 ${i+1} 天") }
     var entries by mutableStateOf(listOf(lake, port))
     var open by mutableStateOf<MapRecord?>(null)
     var target by mutableStateOf<String?>(null)
@@ -117,10 +144,10 @@ internal fun Instrumentation.verifyMapPlayback() {
         val center = map(screen.window.decorView)?.model?.mapViewPosition?.mapPosition?.latLong
         center != null && abs(center.latitude - point.lat) < .0001 && abs(center.longitude - point.lon) < .0001
     }
-    fun capture(label: String) {
+    fun capture(label: String, expected:String=note.text) {
         waitForIdleSync()
         SystemClock.sleep(350)
-        visible(note.text)
+        visible(expected)
         val bitmap = checkNotNull(uiAutomation.takeScreenshot())
         try {
             File(targetContext.cacheDir, "map-playback-$label.png").outputStream().use {
@@ -137,7 +164,9 @@ internal fun Instrumentation.verifyMapPlayback() {
                     val reading = open
                     CompositionLocalProvider(LocalLifecycleOwner provides owner) {
                         Column(Modifier.fillMaxSize().background(Paper).systemBarsPadding()) {
-                            if (reading == null) state.SaveableStateProvider("map") {
+                            if (showingDorm) {
+                                DiaryMapScreen(app.maps,dorm,emptyList(),emptyList(),app.photos,target,{},{},{})
+                            } else if (reading == null) state.SaveableStateProvider("map") {
                                 DiaryMapScreen(app.maps, entries, listOf(note), emptyList(), app.photos, target, {}, {}) {
                                     open = it
                                 }
@@ -147,6 +176,13 @@ internal fun Instrumentation.verifyMapPlayback() {
                 }
             }
         }
+        visible("1 个地点 · 7 条记录")
+        capture("dorm","1 个地点 · 7 条记录")
+        runOnMainSync { target="record:${dorm.last().mapRecord()!!.key}" }
+        visible("7 个记录日 · 7 条记录")
+        visible(dorm.last().title)
+        runOnMainSync { target=null; showingDorm=false }
+        visible("3 个地点 · 3 条记录")
         tap("地图时光机")
         visible("累计 1 条记录")
         camera(LakeCenter)

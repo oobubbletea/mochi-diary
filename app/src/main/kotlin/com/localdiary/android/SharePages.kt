@@ -119,9 +119,8 @@ internal sealed interface CardShareScope {
     data class Current(val index:Int) : CardShareScope
 }
 
-internal suspend fun DiaryApplication.sharePages(pages:List<CardContent>,masks:List<List<Rect>>,
-    scope:CardShareScope=CardShareScope.All,
-    deliver:((Intent)->Unit)?=null):Intent=withContext(Dispatchers.IO) {
+internal suspend fun DiaryApplication.renderCardPages(pages:List<CardContent>,masks:List<List<Rect>>,
+    scope:CardShareScope, write:suspend (Bitmap)->Unit)=withContext(Dispatchers.IO) {
     if(pages.isEmpty() || masks.size!=pages.size)throw CardChanged()
     val selected=when(scope) {
         CardShareScope.All -> pages.indices
@@ -130,26 +129,34 @@ internal suspend fun DiaryApplication.sharePages(pages:List<CardContent>,masks:L
             scope.index..scope.index
         }
     }
+    for(i in selected) {
+        ensureActive()
+        // A single page carries neither the original page count nor its position.
+        // Keep the exact source pixels, version checks and masks at the same index.
+        val page=if(scope is CardShareScope.Current)pages[i].copy(page=1,total=1) else pages[i]
+        val rendered=cardBitmap(page)
+        try {
+            val flat=coveredCopy(rendered,masks[i])
+            try {
+                write(flat)
+            } finally { if(flat!==rendered)flat.recycle() }
+        } finally { rendered.recycle() }
+    }
+}
+
+internal suspend fun DiaryApplication.sharePages(pages:List<CardContent>,masks:List<List<Rect>>,
+    scope:CardShareScope=CardShareScope.All,
+    deliver:((Intent)->Unit)?=null):Intent=withContext(Dispatchers.IO) {
     val folder=File(cacheDir,"story-cards").apply {mkdirs()}
     folder.clearExpiredCards()
     val files=mutableListOf<File>()
     var delivered=false
     try {
         val batch=java.util.UUID.randomUUID()
-        for(i in selected) {
-            ensureActive()
-            // A single page carries neither the original page count nor its position.
-            // Keep the exact source pixels, version checks and masks at the same index.
-            val page=if(scope is CardShareScope.Current)pages[i].copy(page=1,total=1) else pages[i]
-            val rendered=cardBitmap(page)
-            try {
-                val flat=coveredCopy(rendered,masks[i])
-                try {
-                    val file=File(folder,"diary-$batch-"+(files.size+1).toString().padStart(3,'0')+".png")
-                    files+=file
-                    file.outputStream().use { check(flat.compress(Bitmap.CompressFormat.PNG,100,it)) }
-                } finally { if(flat!==rendered)flat.recycle() }
-            } finally { rendered.recycle() }
+        renderCardPages(pages,masks,scope){flat->
+            val file=File(folder,"diary-$batch-"+(files.size+1).toString().padStart(3,'0')+".png")
+            files+=file
+            file.outputStream().use { check(flat.compress(Bitmap.CompressFormat.PNG,100,it)) }
         }
         val uris=ArrayList(files.map{FileProvider.getUriForFile(this@sharePages,packageName+".cards",it)})
         val multiple=uris.size>1

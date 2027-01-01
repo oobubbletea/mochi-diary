@@ -290,9 +290,7 @@ internal fun AnnualDateEditor(id: String, existing: AnnualDate?, close: () -> Un
                     }
                 }
             }
-            if (existing != null) TextButton({ remove(existing) },Modifier.align(Alignment.CenterHorizontally),enabled=!busy) {
-                Text("移除",color=MaterialTheme.colorScheme.error)
-            }
+            if (existing != null) DeleteAction("移除纪念日", !busy, Modifier.align(Alignment.CenterHorizontally)) { remove(existing) }
         }
     }
 }

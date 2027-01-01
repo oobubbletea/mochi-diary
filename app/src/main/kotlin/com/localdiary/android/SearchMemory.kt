@@ -101,7 +101,7 @@ internal fun RecentSearchSheet(recent:List<RecentSearch>,close:()->Unit,replace:
                             if(item.pinned)"取消固定" else "固定搜索",Modifier.size(19.dp),tint=if(item.pinned)DateAccent else SecondaryInk)
                     }
                     if(!item.pinned)IconButton({replace(recent-item);if(recent.size==1)close()}) {
-                        JournalIcon(JournalIcons.Close,"删除这条搜索",Modifier.size(15.dp),tint=SecondaryInk)
+                        JournalIcon(JournalIcons.Trash,"删除这条搜索",Modifier.size(18.dp),tint=SecondaryInk)
                     }
                 }
             }

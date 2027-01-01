@@ -97,7 +97,7 @@ internal fun ReadingExtras(entry:DiaryEntry,entries:List<DiaryEntry>,photos:Loca
     val version=history.find{it.savedAt==selected}
     fun back(){if(version==null || initialVersion!=null)close() else {selected=null;op.clearError()}}
     JournalPage(if(version==null)"历史版本" else "对照版本",::back,actions={
-        if(history.isNotEmpty() && version==null && initialVersion==null) RemoveMenu("清空历史版本",!op.busy){confirm=true}
+        if(history.isNotEmpty() && version==null && initialVersion==null) DeleteAction("清空历史版本",!op.busy){confirm=true}
         if(version!=null && initialVersion==null) Button({confirm=true},enabled=!op.busy,
             colors=ButtonDefaults.buttonColors(containerColor=Ink,contentColor=CardPaper),
             contentPadding=PaddingValues(horizontal=14.dp,vertical=6.dp)) { Text("恢复此版",style=MaterialTheme.typography.labelMedium) }

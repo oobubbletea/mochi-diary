@@ -148,7 +148,7 @@ internal fun RevisitRecord.topicTime(zone:ZoneId=ZoneId.systemDefault()):String 
         text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text(row.title,style=MaterialTheme.typography.titleSmall)
             Text("只移除专题，里面的日记、碎碎念和吃喝记录都会保留。",color=SecondaryInk)
-        }},confirmButton={Button({remove();deleting=false},enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Ink,contentColor=CardPaper)){Text("删除专题")}},
+        }},confirmButton={DeleteAction("删除专题",!busy){remove();deleting=false}},
         dismissButton={TextButton({deleting=false},enabled=!busy){Text("保留")}},canDismiss=!busy)
 }
 

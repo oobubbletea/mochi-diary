@@ -49,7 +49,8 @@ internal fun ThoughtReader(entry: Thought, photos: LocalPhotos, entries: List<Di
                             Box(Modifier.openPlace(entry.mapRecord())) { QuietText(it) }
                         }
                     }
-                    MemoryCompanion(when {
+                    if (mood != null) MomentCompanion(mood, Modifier.width(96.dp))
+                    else MemoryCompanion(when {
                         work != null -> Pose.Books
                         entry.dialogue.isNotEmpty() -> Pose.Read
                         entry.photos.isNotEmpty() -> Pose.OldPhoto

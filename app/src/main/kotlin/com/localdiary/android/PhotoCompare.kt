@@ -296,7 +296,7 @@ private data class ComparedImage(val photo:PrintInfo,val image:ImageBitmap?,val 
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.SpaceBetween) {
                     val button = if (stacked) Modifier.weight(1f) else Modifier
-                    TextButton({swapped=!swapped},button){Text("交换左右",textAlign=TextAlign.Center)}
+                    IconButton({swapped=!swapped},button){JournalIcon(JournalIcons.SwapSides,"交换左右",Modifier.size(22.dp))}
                     if(!stacked) postcard()
                     TextButton({fill=!fill},button){Text(if(fill)"完整显示" else "铺满画面",textAlign=TextAlign.Center)}
                 }

@@ -218,7 +218,7 @@ internal fun DiaryPhotoNote(ref: String, photos: LocalPhotos, enabled: Boolean, 
                     JournalMenuOption(if(voice==null)"给照片录音" else "重新录音",icon=JournalIcons.Microphone){menu=false;recordVoice()}
                 }
                 if(voice!=null && removeVoice!=null)
-                    JournalMenuOption("移除录音",destructive=true,icon=JournalIcons.Trash){menu=false;removeVoice()}
+                    JournalMenuOption("移除录音",destructive=true,icon=JournalIcons.Microphone){menu=false;removeVoice()}
                 if(crop!=null && image!=null && clip?.kind!=MediaKind.Video)
                     JournalMenuOption("裁剪照片",icon=JournalIcons.Crop){menu=false;crop()}
                 JournalMenuOption("移到光标处",icon=JournalIcons.MoveToCursor){menu=false;onMove()}

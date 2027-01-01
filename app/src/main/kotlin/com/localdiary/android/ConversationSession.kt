@@ -46,6 +46,34 @@ internal class ConversationSession(
     var removed by mutableStateOf<Removed?>(null)
         private set
 
+    fun insertLine(anchor: Int, after: Boolean): Int? {
+        val current = lines.value
+        val neighbour = current.getOrNull(anchor) ?: return null
+        if (current.any { it.text.isBlank() }) return null
+        finishRemoval()
+        val index = if (after) anchor + 1 else anchor
+        lines.value = ArrayList(current).apply { add(index, neighbour.copy(text = "")) }
+        editing.value = index
+        return index
+    }
+
+    // Destination is the final row index, after lifting the original out.
+    fun moveLine(from: Int, to: Int): Boolean {
+        val current = lines.value
+        if (from !in current.indices || to !in current.indices || from == to ||
+            current.any { it.text.isBlank() }) return false
+        finishRemoval()
+        lines.value = ArrayList(current).apply { add(to, removeAt(from)) }
+        editing.value = when (val i = editing.value) {
+            null -> null
+            from -> to
+            in (from + 1)..to -> i - 1
+            in to until from -> i + 1
+            else -> i
+        }
+        return true
+    }
+
     fun removeLine(index: Int) {
         val previous = lines.value.getOrNull(index) ?: return
         editing.value = null

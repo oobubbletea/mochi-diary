@@ -497,8 +497,8 @@ internal fun DraftBox(drafts: List<DraftSummary>, back: () -> Unit, resume: (Dra
                     Text("草稿和它独有的附件会永久删除，无法从最近删除恢复。")
                 }
             },
-            confirmButton = { TextButton(enabled = !busy, onClick = {
-                if (busy) return@TextButton
+            confirmButton = { DeleteAction("删除草稿", !busy) {
+                if (busy) return@DeleteAction
                 scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                     if (!removal.claim(app.drafts)) {
                         deleting = null
@@ -523,7 +523,7 @@ internal fun DraftBox(drafts: List<DraftSummary>, back: () -> Unit, resume: (Dra
                         busy = false
                     }
                 }
-            }) { Text("删除草稿") } },
+            } },
             dismissButton = { TextButton({ deleting = null }, enabled = !busy) { Text("取消") } })
     }
     if (error) JournalPrompt(onDismissRequest = { error = false }, title = { Text("草稿删除失败") },

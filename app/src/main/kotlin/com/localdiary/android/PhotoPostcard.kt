@@ -325,7 +325,7 @@ internal class PostcardEditorState(
             }
         },confirmButton={
             TextButton({review=null;save(fresh.pin)},enabled=!op.busy){
-                Text(when {deleting -> "删除";fresh.row==null -> "重新保存";else -> "用我的替换"})
+                if(deleting) JournalIcon(JournalIcons.Trash,"删除") else Text(if(fresh.row==null)"重新保存" else "用我的替换")
             }
         },dismissButton={
             TextButton({review=null}){Text("取消")}
@@ -353,7 +353,7 @@ internal class PostcardEditorState(
                 save()
             }
             JournalMenuOption("继续写",icon=JournalIcons.Pencil) { leaving=false }
-            JournalMenuOption("放弃修改",destructive=true,icon=JournalIcons.Trash) { leaving=false;onTurn() }
+            JournalMenuOption("放弃修改",destructive=true,icon=JournalIcons.Close) { leaving=false;onTurn() }
         }
     }
 }

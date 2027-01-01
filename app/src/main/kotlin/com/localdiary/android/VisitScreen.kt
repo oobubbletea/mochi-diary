@@ -296,10 +296,8 @@ internal fun TemperatureLine(value: String, enabled: Boolean, change: (String) -
         if(edit!=null && v.diaryKeys.isNotEmpty()) LinkedVisitDiaries(app,v.diaryKeys)
         if(addPhoto!=null || reports.isNotEmpty()) Row(verticalAlignment=Alignment.CenterVertically) {
             Text(if (v.selfRecorded) "附件" else "检查报告",Modifier.weight(1f),style=MaterialTheme.typography.labelLarge,color=SecondaryInk)
-            if(addPhoto!=null) TextButton(addPhoto) {
-                JournalIcon(JournalIcons.Photo,null,Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("添加图片")
+            if(addPhoto!=null) IconButton(addPhoto) {
+                JournalIcon(JournalIcons.Photo,"添加图片",Modifier.size(22.dp))
             }
         }
         if(reports.isNotEmpty()) {
@@ -449,7 +447,7 @@ internal fun TemperatureLine(value: String, enabled: Boolean, change: (String) -
         self -> "记身体情况"
         else -> "记一次就医"
     }, exit, {
-        if (visit != null) RemoveMenu("删除这次$title", !busy && !stale) { confirm = true }
+        if (visit != null) DeleteAction("删除这次$title", !busy && !stale) { confirm = true }
         ConfirmAction("保存$title", canSave && !busy && !stale && missing.isEmpty() && !diaryChoice.review) { persist(false) }
     }) {
         if (!busy && missing.isNotEmpty()) PersonalPaper {
@@ -533,15 +531,13 @@ internal fun TemperatureLine(value: String, enabled: Boolean, change: (String) -
                 }
             }
             Row(horizontalArrangement=Arrangement.spacedBy(20.dp)) {
-                TextButton(choosePhotos,enabled=!busy,contentPadding=visitActionPadding) {
-                    JournalIcon(JournalIcons.Photo,null,Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("添加图片")
+                IconButton(choosePhotos,enabled=!busy) {
+                    JournalIcon(JournalIcons.Photo,"添加图片",Modifier.size(22.dp))
                 }
                 TextButton({choosePdf.launch(arrayOf("application/pdf"))},enabled=!busy,contentPadding=visitActionPadding) {
-                    JournalIcon(JournalIcons.Folder,null,Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("添加 PDF")
+                    JournalIcon(JournalIcons.Folder,"添加 PDF",Modifier.size(20.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("PDF")
                 }
             }
         }
@@ -597,7 +593,7 @@ internal fun TemperatureLine(value: String, enabled: Boolean, change: (String) -
                 Text(name,style=MaterialTheme.typography.bodyMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
             }
         }
-        if(remove!=null) IconButton(remove, enabled=enabled) { JournalIcon(JournalIcons.Close,if (self) "移除附件" else "移除报告",Modifier.size(16.dp)) }
+        if(remove!=null) IconButton(remove, enabled=enabled) { JournalIcon(JournalIcons.Trash,if (self) "移除附件" else "移除报告",Modifier.size(16.dp)) }
     }
 }
 

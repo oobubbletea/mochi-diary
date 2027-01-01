@@ -119,7 +119,7 @@ internal fun Visit.summaryFor(date:LocalDate?)=daily.firstOrNull { it.day==date?
         if(enabled) save.submit(token,db,app.photos,opened,updated,opened.reports)
     }
     SummaryPage("每日变化",exit,{
-        if(original!=null) RemoveMenu("删除当天补记",enabled) {confirm=true}
+        if(original!=null) DeleteAction("删除当天补记",enabled) {confirm=true}
         ConfirmAction("保存当天补记",canSave) {
             persist(opened.withDay(VisitDay(day,symptoms.value.trim(),tenths,care.value.trim())))
         }

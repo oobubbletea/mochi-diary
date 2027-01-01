@@ -130,7 +130,7 @@ internal fun Instrumentation.verifyVisitEditing() {
         val removed="原记录已移除，无法保存这次修改。"
         await(removed)
         await(dailyEdit)
-        hidden(entered,original.note,"保存当天补记","更多操作")
+        hidden(entered,original.note,"保存当天补记","删除当天补记")
         systemBack()
         await("还没保存")
         tap("继续编辑")
@@ -150,7 +150,7 @@ internal fun Instrumentation.verifyVisitEditing() {
         runBlocking { dao.save(replacement) }
         await("原记录已变动，无法保存这次修改。")
         await(mainEdit)
-        hidden(replacement.note,entered,"保存身体情况","更多操作")
+        hidden(replacement.note,entered,"保存身体情况","删除这次身体情况")
         runBlocking { db.recycle(replacement) }
         await(removed)
         runOnMainSync { mounted.value=false }
@@ -166,7 +166,6 @@ internal fun Instrumentation.verifyVisitEditing() {
 
         // A local delete still returns normally without a second discard prompt.
         tap("编辑身体情况")
-        tap("更多操作")
         tap("删除这次身体情况")
         tap("删除")
         await("已返回日历")

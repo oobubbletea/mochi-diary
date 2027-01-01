@@ -439,7 +439,7 @@ internal suspend fun DiaryDatabase.postDiary(id:String,day:Long,today:LocalDate)
         if(open) rows.filter {it.kind=="reply" && it.title==letter.id}.sortedBy {it.createdAt} else emptyList()
     }
     JournalFormSheet(if(open) "来自过去的信" else "信还在路上",leave,actions={
-        if(!composing) RemoveMenu("删除信件",!op.busy){remove=letter.letterVersion()}
+        if(!composing) DeleteAction("删除信件",!op.busy){remove=letter.letterVersion()}
     },fullPage=open,canDismiss=!op.busy) {
         Column(Modifier.fillMaxWidth().then(if(open) Modifier.weight(1f) else Modifier)
             .verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)) {

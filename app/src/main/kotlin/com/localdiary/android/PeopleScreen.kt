@@ -160,9 +160,27 @@ internal fun PersonalSection(section: String, diaries: List<DiaryEntry>, moments
                 {TextButton({review=null}) {Text("继续编辑")}})
         }
     } else if (person != null) {
+        var confirmingRemoval by rememberSaveable(person.id) { mutableStateOf(false) }
+        if(confirmingRemoval) JournalPrompt(
+            {if(!write.busy){confirmingRemoval=false;write.clearError()}},
+            {Text("删除「${person.name}」和关联？")},
+            {DeleteAction("删除人物",!write.busy) {
+                write.run("删除失败，请重试") {
+                    database.recycle(person)
+                    confirmingRemoval=false
+                    selected=null
+                }
+            }},
+            {Column {
+                Text("人物和关联可在 30 天内恢复，原来的记录会保留。")
+                write.error?.let { Text(it,color=MaterialTheme.colorScheme.error) }
+            }},
+            {TextButton({confirmingRemoval=false;write.clearError()},enabled=!write.busy){Text("取消")}},
+            canDismiss=!write.busy)
         PersonDetail(person, records, matches.getValue(person.id), diaries, moments, { if(initialPerson!=null)back() else selected = null }, { editing = true }, { r ->
             openRecord(r.key.substringAfter('/'), r.type == "日记")
-        }) { r, mode -> scope.launch { dao.link(person.id, r.key, mode, excludeMatch = mode == null) } }
+        }, { r, mode -> scope.launch { dao.link(person.id, r.key, mode, excludeMatch = mode == null) } },
+            onDelete={write.clearError();confirmingRemoval=true})
     } else {
         FeatureTip(Tip.Person)
         SummaryHeading("人物", back) {
@@ -228,7 +246,7 @@ internal fun PersonalSection(section: String, diaries: List<DiaryEntry>, moments
         aliases != p?.aliases.orEmpty() || newAlias.isNotBlank() || avatar != p?.avatar.orEmpty() || birthday != p?.birthday || metDay != p?.metDay
     val exit = editExit(changed, busy, back)
     SummaryPage(if (p == null) "添加人物" else "编辑人物", exit, {
-        if(p!=null) RemoveMenu("删除人物",!busy){confirm=true}
+        if(p!=null) DeleteAction("删除人物",!busy){confirm=true}
         ConfirmAction("保存人物", name.isNotBlank() && !busy) {
         save(name.trim(), allAliases(), relation.trim(), avatar, birthday, metDay,forgotten)
     } }) {
@@ -283,7 +301,7 @@ internal fun PersonalSection(section: String, diaries: List<DiaryEntry>, moments
 }
 
 @Composable internal fun RemovePrompt(title: String, message: String, back: () -> Unit, remove: () -> Unit) {
-    JournalPrompt(back, {Text(title)}, { TextButton(remove) { Text("删除") } }, {Text(message)}, {TextButton(back){Text("取消")}})
+    JournalPrompt(back, {Text(title)}, { DeleteAction("删除",remove=remove) }, {Text(message)}, {TextButton(back){Text("取消")}})
 }
 
 // Do not turn an association changed in another window into a different
@@ -299,7 +317,7 @@ internal suspend fun DiaryDatabase.linkPickedRecords(person: Person, keys: List<
 }
 
 @Composable internal fun PersonDetail(p: Person, records: List<PersonRecord>, matches: PersonMatches, diaries:List<DiaryEntry>, moments:List<Thought>, back: () -> Unit, edit: () -> Unit,
-    open: (PersonRecord) -> Unit, link: (PersonRecord,String?) -> Unit) {
+    open: (PersonRecord) -> Unit, link: (PersonRecord,String?) -> Unit, onDelete:(()->Unit)?=null) {
     var picking by rememberSaveable(p.id) { mutableStateOf(false) }
     val write=rememberSaveOperation()
     val db=LocalAnnualDatabase.current ?: (LocalContext.current.applicationContext as DiaryApplication).database
@@ -352,10 +370,18 @@ internal suspend fun DiaryDatabase.linkPickedRecords(person: Person, keys: List<
     } else {
         var portrait by rememberSaveable(p.id) { mutableStateOf(false) }
         if (portrait) PairStudio(p) { portrait=false }
-        SummaryHeading(p.name,back) {
-            WriteHere("和"+p.name+"记一条",person=p.id)
+        androidx.activity.compose.BackHandler(onBack=back)
+        CenteredBar(Modifier.padding(horizontal=12.dp,vertical=8.dp),measureTitleText=true,leading={
+            RaisedIconAction(back){JournalIcon(JournalIcons.Back,"返回",Modifier.size(21.dp))}
+            if(LocalShortcuts.current!=null) {
+                Spacer(Modifier.width(4.dp))
+                WriteHere("和"+p.name+"记一条",person=p.id)
+            }
+        },trailing={
             RaisedIconAction({portrait=true}) { JournalIcon(JournalIcons.Photo,"团子合照",Modifier.size(20.dp)) }
-            RaisedIconAction(edit) { JournalIcon(JournalIcons.Pencil,"编辑人物",Modifier.size(20.dp)) } }
+            RaisedIconAction(edit) { JournalIcon(JournalIcons.Pencil,"编辑人物",Modifier.size(20.dp)) }
+            if(onDelete!=null) RaisedIconAction(onDelete) { JournalIcon(JournalIcons.Trash,"删除人物",Modifier.size(20.dp)) }
+        }) { BarTitle(p.name) }
         detailState.SaveableStateProvider(p.id) {
             Together(p,matches,history,today,open,::showDay) {
                 item {

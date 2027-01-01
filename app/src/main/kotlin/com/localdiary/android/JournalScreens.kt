@@ -1380,11 +1380,11 @@ internal fun RecordEditor(
             text = { Text(if (hasEdits) "原记录可在 30 天内恢复。未保存的修改会留在草稿箱。"
                 else "移到「最近删除」后，30 天内可以恢复。") },
             confirmButton = {
-                TextButton(onClick = {
+                DeleteAction(stringResource(R.string.delete)) {
                     showingDelete = false
                     persistDraft()
                     onDelete?.invoke()
-                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
+                }
             },
             dismissButton = {
                 TextButton(onClick = { showingDelete = false }) { Text(stringResource(R.string.cancel)) }
@@ -1475,7 +1475,9 @@ private fun RecordEditorHeading(isDiary: Boolean, isFood: Boolean, date: LocalDa
                 JournalIcon(JournalIcons.Undo,"撤销输入",Modifier.size(20.dp),tint=if(history.canUndo)DateAccent else Hairline)
             }
         },trailing={
-            if(canDelete || isDiary) {
+            if(canDelete && !isDiary && !(editingText && history.canRedo)) {
+                DeleteAction(stringResource(R.string.delete),!busy && !copying,remove=delete)
+            } else if(canDelete || isDiary) {
                 var menu by remember { mutableStateOf(false) }
                 Box {
                     IconButton({menu=true},enabled=!busy && !copying) {JournalIcon(JournalIcons.More,"更多操作",Modifier.size(19.dp),tint=Ink)}
@@ -1591,7 +1593,7 @@ internal fun PhotoStrip(
                 if (onRemove != null) {
                     IconButton(onClick = { onRemove(reference) }, Modifier.align(Alignment.TopEnd).size(48.dp)) {
                         Box(Modifier.size(25.dp).shadow(navigationShadow, CircleShape).background(CardPaper, CircleShape), contentAlignment = Alignment.Center) {
-                            JournalIcon(JournalIcons.Close, stringResource(R.string.remove_photo), Modifier.size(15.dp), tint = Ink)
+                            JournalIcon(JournalIcons.Trash, stringResource(R.string.remove_photo), Modifier.size(15.dp), tint = Ink)
                         }
                     }
                 }

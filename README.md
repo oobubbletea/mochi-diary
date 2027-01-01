@@ -1,6 +1,6 @@
 # 日记
 
-## [下载 Android 版 · 1.0.1 ↗](https://github.com/oobubbletea/mochi-diary/releases/latest/download/Diary.apk)
+## [下载 Android 版 · 1.0.1（63）↗](https://github.com/oobubbletea/mochi-diary/releases/download/v1.0.1/Diary.apk?build=63)
 
 [打开应用介绍页](https://oobubbletea.github.io/mochi-diary/)　·　[版本说明](https://github.com/oobubbletea/mochi-diary/releases/tag/v1.0.1)　·　[使用指南](docs/features.md)
 
@@ -32,18 +32,36 @@ Android 8.0 及以上　/　ARM 手机　/　198 MiB　/　免费
   <a href="docs/showcase/page6.jpg"><img src="docs/showcase/page6.jpg" width="32%" alt="记一杯喜欢的茶"></a>
 </p>
 
-## 1.0.1　碎碎念也能记对话了
+## 1.0.1　打开日记，团子也醒了
+
+选中「疲惫」，团子打了个哈欠。写下「平静」，头顶的叶子轻轻晃一下。翻回这篇日记，它会再动一次。
+
+<p align="center">
+  <img src="docs/showcase/diary-faces.gif" width="64%" alt="八种日记心情的短动画，旁边的小图是缩小后的样子">
+</p>
+
+**像翻一页书。** 日期和写字的团子在页首。轻点正文，收起工具栏，再点一下就能继续编辑。
+
+**一张有心情的便笺。** 打开碎碎念，分享卡片上的团子会抱起星星、躲进礼盒，或者在叶子里晃一晃。
+
+### 碎碎念也能记对话了
 
 > 去海边吗？<br>
 > 我五分钟就到。
 
 就这两句，也值得记下来。点碎碎念底部的**对话**，手动写几句，或从聊天截图里识别。可以用常用群聊，也可以只写「店员」，不必建人物、补正文。
 
-点开碎碎念，是一张贴着胶带的小便笺。团子捧着信，聊天气泡已经展开。点右上角的铅笔就能接着写，长按一段对话可以整段移除。
+截图漏了一句？点相邻的气泡，用加号在上方或下方补一句。想调换顺序，长按气泡拖动就好。关联朋友后，也能从人物页的「对话」里找到这段聊天。
 
 时间轴先露出两句，轻点就能展开。分享成网页时，对话默认留在本机，勾选「附上对话」才会放进去。
 
-[查看 1.0.1 更新说明](docs/update-101.md)
+### 在同一个地方，写了七次
+
+宿舍里定位偏了几米，地图依然可以显示「1 个地点 · 7 条记录」。点开标记，七天的故事都在。需要分开时，点「整理同一地点」。
+
+想把一篇日记留在相册？在分享预览里点下载图标，存当前页或全部图片，已经遮挡的内容会保持遮挡。
+
+[查看 1.0.1 更新说明](docs/update-101.md)　·　[看看碎碎念的六种心情](docs/showcase/note-faces.gif)
 
 ## 1.0.0　从记录到分享
 

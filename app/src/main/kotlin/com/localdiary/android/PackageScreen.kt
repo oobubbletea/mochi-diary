@@ -59,7 +59,7 @@ internal fun PackageScreen(maps: OfflineMaps, onBack: () -> Unit, onView: (Strin
                     }
                     when {
                         local -> {
-                            if (!pkg.bundled) TextButton({ removing = pkg }) { Text("移除") }
+                            if (!pkg.bundled) DeleteAction("移除${pkg.displayName}地图"){removing=pkg}
                             TextButton({ onView(pkg.path) }) { Text("查看") }
                         }
                         percent != null -> Text(if (percent >= 0) "$percent%" else "下载中", color = Clay)
@@ -91,7 +91,7 @@ internal fun PackageScreen(maps: OfflineMaps, onBack: () -> Unit, onView: (Strin
         }
     }
     removing?.let { pkg -> JournalPrompt(onDismissRequest = { removing = null }, title = { Text("移除${pkg.displayName}地图？") },
-        text = { Text("日记和地点会继续保存在手机上。") }, confirmButton = { TextButton({ maps.remove(pkg); removing = null }) { Text("移除") } },
+        text = { Text("日记和地点会继续保存在手机上。") }, confirmButton = { DeleteAction("移除") { maps.remove(pkg); removing = null } },
         dismissButton = { TextButton({ removing = null }) { Text("取消") } }) }
 }
 

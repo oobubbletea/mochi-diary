@@ -92,6 +92,173 @@ internal fun Instrumentation.verifyDeepUi(walk:Boolean=false,secondary:Boolean=f
         }
     }
     try {
+        if(navigation=="friendRemoval") {
+            val db=androidx.room.Room.inMemoryDatabaseBuilder(app, DiaryDatabase::class.java).build()
+            val friend=Person("leaf","林禾",aliases=listOf("小禾"))
+            val diary=DiaryEntry("example",day.toEpochDay(),123,"","今天和小禾去公园散步。")
+            try {
+                kotlinx.coroutines.runBlocking { db.personal().save(friend) }
+                show {
+                    val shortcuts=RecordShortcuts({},{},{},{},lazy { emptyList() },lazy { emptyMap() })
+                    CompositionLocalProvider(LocalAnnualDatabase provides db,LocalShortcuts provides shortcuts) {
+                        PersonalSection("人物",listOf(diary),emptyList(),{_,_->},friend.id,{})
+                    }
+                }
+                shot("friend","删除人物")
+                tap("删除人物")
+                awaitLabel("删除「林禾」和关联？")
+                tap("取消")
+                check(kotlinx.coroutines.runBlocking {db.personal().person(friend.id)}==friend)
+                tap("删除人物")
+                tap("删除人物")
+                kotlinx.coroutines.runBlocking {
+                    check(db.personal().person(friend.id)==null)
+                    val trash=db.trash().expired(Long.MAX_VALUE).single()
+                    check(db.restorePersonal(trash).startsWith("已恢复"))
+                    check(db.personal().person(friend.id)==friend)
+                }
+            } finally {
+                show { Text("完成") }
+                db.close()
+            }
+            return
+        }
+        if(navigation=="chatOrder"){
+            val friend=Person("leaf","林禾",aliases=listOf("小禾"))
+            val pal=ChatMember(friend.id,friend.name)
+            val guest=ChatMember("guest:someone","小夏")
+            val lines=listOf(ChatLine(false,"我到啦",pal),ChatLine(true,"好呀"),ChatLine(false,"去公园吗",guest))
+            val draft=ChatDraft("周末散步","微信",lines,"晚点再说",true,listOf(pal,guest))
+            val session=ConversationSession(kotlinx.coroutines.MainScope(),null,draft,ChatHints())
+            show {
+                ConversationPage(session,app.photos,null,{},{}) {_,_,_,_->}
+            }
+            fun drag(start:String,end:String) {
+                val a=android.graphics.Rect().also { awaitLabel(start).getBoundsInScreen(it) }
+                val b=android.graphics.Rect().also { awaitLabel(end).getBoundsInScreen(it) }
+                val t=SystemClock.uptimeMillis()
+                fun event(type:Int,y:Float) {
+                    val e=android.view.MotionEvent.obtain(t,SystemClock.uptimeMillis(),type,a.exactCenterX(),y,0)
+                    e.source=android.view.InputDevice.SOURCE_TOUCHSCREEN
+                    try { sendPointerSync(e) } finally { e.recycle() }
+                }
+                event(0,a.exactCenterY())
+                SystemClock.sleep(android.view.ViewConfiguration.getLongPressTimeout()+350L)
+                val y=if(end=="聊天记录" || b.top>a.top)b.bottom-4f else b.top+4f
+                for(i in 1..12) {
+                    event(2,a.exactCenterY()+(y-a.exactCenterY())*i/12)
+                    SystemClock.sleep(35)
+                }
+                shot(if(end=="聊天记录")"moving-edge" else if(y>a.top)"moving-down" else "moving-up")
+                event(1,y)
+                SystemClock.sleep(840)
+                waitForIdleSync()
+            }
+            drag("去公园吗","好呀")
+            check(session.lines.value==listOf(lines[0],lines[2],lines[1])){"drag up failed: ${session.lines.value} editing ${session.editing.value}"}
+            drag("我到啦","好呀")
+            check(session.lines.value==listOf(lines[2],lines[1],lines[0])){"drag down failed: ${session.lines.value} editing ${session.editing.value}"}
+            tap("去公园吗")
+            tap("插入一句")
+            shot("insert","在下方插入")
+            tap("在下方插入")
+            check(session.editing.value==1 && session.lines.value[1]==ChatLine(false,"",guest))
+            awaitLabel("编辑这句话")
+            waitForIdleSync()
+            uiAutomation.clearCache()
+            val text=checkNotNull(uiAutomation.findFocus(Node.FOCUS_INPUT)) { "Inserted line did not gain focus" }
+            check(text.isEditable && text.text.isNullOrEmpty()) { "Inserted field is not empty" }
+            check(text.performAction(Node.ACTION_SET_TEXT,android.os.Bundle().apply {
+                putCharSequence(Node.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,"我带了野餐垫")
+            })) { "Could not set inserted text" }
+            SystemClock.sleep(450)
+            check(session.lines.value[1].text=="我带了野餐垫") { "Text went to another field" }
+            tap("上移一句")
+            check(session.lines.value.first().text=="我带了野餐垫")
+            tap("下移一句")
+            tap("收起")
+            check(session.input.value==draft.input && session.lines.value[1]==ChatLine(false,"我带了野餐垫",guest))
+            check(session.insertLine(0,false)==0)
+            check(session.insertLine(0,true)==null)
+            session.removeLine(0)
+            session.finishRemoval()
+            fun block(partner:String,chat:List<ChatLine>)=DiaryPhotoLayout(listOf(""),emptyList())
+                .writeConversation(0,0,0,java.util.UUID.randomUUID().toString(),chat,partner,"微信").body
+            val chat=block("周末散步",session.lines.value)
+            val old=block("小禾",listOf(ChatLine(false,"周六见")))
+            val other=block("小夏",listOf(ChatLine(false,"林禾在路上",guest)))
+            val note=Thought("weekend",day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),"Asia/Shanghai","林禾",dialogue=chat+old+other)
+            val diary=DiaryEntry("d1",day.toEpochDay(),note.createdAt-1,"",chat)
+            val rows=personRecords(listOf(diary),listOf(note))
+            val match=groupPersonRecords(listOf(friend),rows).getValue(friend.id)
+            check(match.linked.size==2)
+            val history=sharedDays(friend,match.linked,listOf(diary),listOf(note),day)
+            check(history.talks.size==3 && history.talks.count{it.first.key=="thought/weekend"}==2)
+            check(history.talks.none{it.second.partnerName=="小夏"})
+            show {
+                CompositionLocalProvider(LocalShortcuts provides RecordShortcuts({},{},{},{},lazy { emptyList() },lazy { emptyMap() })) {
+                    PersonDetail(friend,rows,match,listOf(diary),listOf(note),{},{},{},{_,_->},onDelete={})
+                }
+            }
+            awaitLabel("删除人物")
+            tap("对话")
+            shot("talks","打开碎碎念")
+            val longLines=List(40){ChatLine(false,"第${it+1}句",pal)}
+            val longSession=ConversationSession(kotlinx.coroutines.MainScope(),null,
+                draft.copy(lines=longLines,input=""),ChatHints())
+            show { ConversationPage(longSession,app.photos,null,{},{}) {_,_,_,_->} }
+            val visible=longLines.indexOfLast {find(uiAutomation.rootInActiveWindow,it.text)!=null}
+            drag("第1句","聊天记录")
+            val destination=longSession.lines.value.indexOf(longLines.first())
+            check(visible>0 && destination>visible) { "Edge drag: $destination, visible $visible" }
+            check(longSession.lines.value.filterNot{it==longLines.first()}==longLines.drop(1))
+            return
+        }
+        if(navigation=="readerAlbum") {
+            checkReadingMotion(app)
+            val stamp=day.atTime(17,32).atZone(ZoneId.of("Asia/Shanghai")).toInstant().toEpochMilli()
+            val entry=DiaryEntry(java.util.UUID.randomUUID().toString(),day.toEpochDay(),stamp,"",
+                "五点半，跟小禾说只去海边坐十分钟。\n\n后来有一只很小的狗，把一颗网球搁在我脚边，自己跑到五米开外等着。扔了得有二十次吧，它倒是一次都没有嫌我扔得近。\n\n回去的路上才发现，手里还攥着给它捡的那根小树枝。",
+                moods=listOf("calm"),placeName="深圳湾公园")
+            show { DiaryReader(entry,app.photos,androidx.compose.foundation.lazy.rememberLazyListState(),null,false,{},{},{}) }
+            shot("diary-leaf","编辑日记")
+            val note=Thought(entry.id,stamp,"Asia/Shanghai","那只小狗又把球放在了我的脚边。",mood="happy")
+            show { ThoughtReader(note,app.photos,emptyList(),{},{}) }
+            shot("happy-note","开心团子")
+            show {
+                Column(Modifier.fillMaxSize().background(CardPaper).padding(18.dp),verticalArrangement=Arrangement.Center) {
+                    thoughtMoods.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth()) {
+                            for(mood in pair) Column(Modifier.weight(1f).padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                MomentCompanion(mood,Modifier.fillMaxWidth())
+                                Text(mood.label,color=SecondaryInk)
+                            }
+                        }
+                    }
+                }
+            }
+            shot("moods","委屈团子")
+            shot("moods-next","好累团子")
+            show { CardComposer(revisitRecords(listOf(entry),emptyList()).single(),entry.placeName,resolveDiaryMoods(entry.moods)){} }
+            tap("预览卡片")
+            shot("save","保存到相册")
+            awaitLabel("分享")
+            kotlinx.coroutines.runBlocking {
+                val pages=List(2){ CardContent("第 $it 页",emptyList(),null,null,emptyList(),true,emptyList(),null) }
+                val masks=listOf(emptyList(),listOf(androidx.compose.ui.geometry.Rect(0f,0f,80f,80f)))
+                for(target in listOf(CardShareScope.Current(1),CardShareScope.All)) {
+                    val uris=app.saveInAlbum({}){write->app.renderCardPages(pages,masks,target,write)}
+                    try {
+                        check(uris.size==if(target==CardShareScope.All)2 else 1)
+                        val bitmap=app.contentResolver.openInputStream(uris.last())!!.use { android.graphics.BitmapFactory.decodeStream(it)!! }
+                        check(bitmap.getPixel(12,12)==0xff41454c.toInt())
+                        bitmap.recycle()
+                    } finally { uris.forEach { app.contentResolver.delete(it,null,null) } }
+                }
+            }
+            verifyDraftCancel("red-bin")
+            return
+        }
         if (navigation == "thoughtChat") {
             val row = checkThoughtChatStorage(app)
             val quick = freshMomentKey(RecordKind.Thought)
@@ -632,7 +799,6 @@ internal fun Instrumentation.verifyDeepUi(walk:Boolean=false,secondary:Boolean=f
                 check(saved().daily.size==2 && !saved().ongoing)
                 show { CompositionLocalProvider(LocalAnnualDatabase provides db) { VisitScreen(app,original.id) {} } }
                 tap("嗓子干")
-                tap("更多操作")
                 tap("删除当天补记")
                 tap("删除")
                 awaitLabel("鼻塞好转")
@@ -790,7 +956,6 @@ internal fun Instrumentation.verifyDeepUi(walk:Boolean=false,secondary:Boolean=f
                 awaitLabel("用药与变化")
                 shot("health-detail")
                 tap("编辑身体情况")
-                tap("更多操作")
                 tap("删除这次身体情况")
                 tap("删除")
                 awaitLabel("记身体情况")

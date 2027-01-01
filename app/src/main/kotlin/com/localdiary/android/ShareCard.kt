@@ -266,6 +266,8 @@ internal suspend fun DiaryApplication.shareImage(bitmap:Bitmap,
     var previewLayout by rememberSaveable(record.source.key){mutableStateOf<String?>(null)}
     val resuming=previewLayout!=null && preview==null
     var needsReview by rememberSaveable(record.source.key) { mutableStateOf(false) }
+    val withPermission = rememberAlbumPermission()
+    var saveRequested by remember { mutableStateOf(false) }
     var confirmShare by remember(preview,revision) { mutableStateOf<CardShareScope?>(null) }
     var drawingMask by remember(preview) { mutableStateOf(false) }
     fun invalidate(message:String?){
@@ -280,34 +282,47 @@ internal suspend fun DiaryApplication.shareImage(bitmap:Bitmap,
         confirmShare=null
     }
     if(preview!=null && prepared!==revision)LaunchedEffect(revision){invalidate(null)}
-    fun send(target:CardShareScope){
+    fun send(target:CardShareScope, save:Boolean){
         val shown=preview ?: return
         if(op.busy || drawingMask || prepared!==latest || latest!==revision)return
         if(target is CardShareScope.Current && target.index!=page)return
         val batch=pages
         val rects=masks.map{it.toList()}
-        op.run("分享失败，请重试"){
-            try {
-                app.sharePages(batch,rects,target){intent->
-                    if(latest!==revision || prepared!==revision || preview!==shown)throw CardChanged()
-                    context.startActivity(intent)
-                }
-            } catch(e:CardChanged){invalidate(e.message)}
+        fun verify() {
+            if(latest!==revision || prepared!==revision || preview!==shown || rects!=covers.areas)throw CardChanged()
         }
+        fun perform() {
+            if (op.busy || drawingMask || prepared!==revision || latest!==revision || preview!==shown) return
+            op.run(if(save)"保存失败，请重试" else "分享失败，请重试"){
+                try {
+                    verify()
+                    if (save) {
+                        val saved=app.saveInAlbum({verify()}) { write -> app.renderCardPages(batch,rects,target,write) }
+                        val msg=if(saved.size==1)"已保存到相册" else "已保存 ${saved.size} 张到相册"
+                        android.widget.Toast.makeText(context,msg,android.widget.Toast.LENGTH_SHORT).show()
+                    } else app.sharePages(batch,rects,target){intent->
+                        verify()
+                        context.startActivity(intent)
+                    }
+                } catch(e:CardChanged){invalidate(e.message)}
+            }
+        }
+        if(save)withPermission { perform() } else perform()
     }
-    fun requestShare(target:CardShareScope){
-        if(needsReview)confirmShare=target else send(target)
+    fun requestShare(target:CardShareScope, save:Boolean){
+        if(needsReview){ saveRequested=save;confirmShare=target } else send(target,save)
     }
     confirmShare?.let { target ->
+        val action=if(saveRequested)"保存" else "分享"
         val label=when(target){
-            is CardShareScope.Current -> "确认分享第 ${target.index+1} 页"
-            CardShareScope.All -> if(pages.size>1)"确认分享全部" else "确认分享"
+            is CardShareScope.Current -> "确认${action}第 ${target.index+1} 页"
+            CardShareScope.All -> if(pages.size>1)"确认${action}全部" else "确认$action"
         }
         JournalPrompt({confirmShare=null},
             title={Text("已重新检查遮挡了吗？")},
             text={Text("原来的遮挡已失效，这次只会保留预览中可见的遮挡。")},
             dismissButton={TextButton({confirmShare=null}){Text("返回检查")}},
-            confirmButton={TextButton({confirmShare=null;send(target)}){Text(label)}})
+            confirmButton={TextButton({confirmShare=null;send(target,saveRequested)}){Text(label)}})
     }
     fun turn(i:Int) {
         if(i !in pages.indices || op.busy || drawingMask || prepared!==latest)return
@@ -356,24 +371,26 @@ internal suspend fun DiaryApplication.shareImage(bitmap:Bitmap,
     JournalPage(caption,{if(preview!=null || resuming){previewLayout=null;preview=null} else exit()},actions={
         if(resuming)Unit
         else if(preview==null) ConfirmAction("预览卡片",canPreview){prepare()}
-        else Box {
-            var choosing by remember(preview,revision){mutableStateOf(false)}
+        else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val enabled=!op.busy && !drawingMask && prepared===revision
             val count=pages.size
             val current=page
-            TextButton({
-                if(count>1)choosing=true else requestShare(CardShareScope.All)
-            },enabled=enabled) {
-                JournalIcon(JournalIcons.Share,null,Modifier.size(17.dp))
-                Spacer(Modifier.width(6.dp));Text("分享")
-                if(count>1)MenuChevron()
-            }
-            if(count>1) JournalActionMenu(choosing && enabled,{choosing=false}) {
-                JournalMenuOption("只分享第 ${current+1} 页",icon=JournalIcons.Photo) {
-                    choosing=false;requestShare(CardShareScope.Current(current))
+            for(save in listOf(true,false)) Box {
+                val verb=if(save)"保存" else "分享"
+                var choosing by remember(preview,revision){mutableStateOf(false)}
+                RaisedIconAction({
+                    if(count>1)choosing=true else requestShare(CardShareScope.All,save)
+                },enabled=enabled) {
+                    JournalIcon(if(save)JournalIcons.Download else JournalIcons.Share,
+                        if(save)"保存到相册" else "分享",Modifier.size(21.dp))
                 }
-                JournalMenuOption("分享全部 $count 页",icon=JournalIcons.Stack) {
-                    choosing=false;requestShare(CardShareScope.All)
+                if(count>1) JournalActionMenu(choosing && enabled,{choosing=false}) {
+                    JournalMenuOption("只${verb}第 ${current+1} 页",icon=JournalIcons.Photo) {
+                        choosing=false;requestShare(CardShareScope.Current(current),save)
+                    }
+                    JournalMenuOption("${verb}全部 $count 页",icon=JournalIcons.Stack) {
+                        choosing=false;requestShare(CardShareScope.All,save)
+                    }
                 }
             }
         }

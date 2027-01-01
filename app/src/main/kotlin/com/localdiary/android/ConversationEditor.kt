@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
@@ -379,7 +380,7 @@ internal fun ConversationEditor(existing: DiaryPiece.Conversation?, photos: Loca
 internal fun RemoveConversationPrompt(cancel: () -> Unit, remove: () -> Unit) {
     JournalPrompt(cancel, title = { Text("移除整段对话？") },
         dismissButton = { TextButton(cancel) { Text("取消") } },
-        confirmButton = { TextButton({ cancel(); remove() }) { Text("确认移除") } })
+        confirmButton = { DeleteAction("确认移除") { cancel(); remove() } })
 }
 
 @Composable
@@ -573,6 +574,7 @@ internal fun ConversationPage(edit: ConversationSession, photos: LocalPhotos, ex
                 }
                 HorizontalDivider(color = Hairline, thickness = androidx.compose.ui.unit.Dp.Hairline)
             }) {
+                ReorderTranscript(edit,listState,ready,labels) { dragged ->
                 LazyColumn(Modifier.fillMaxSize().semantics { contentDescription = "聊天记录" }, state = listState,
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = if(compact) 5.dp else 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -596,7 +598,9 @@ internal fun ConversationPage(edit: ConversationSession, photos: LocalPhotos, ex
                         val index = if (removed != null && slot > removed.index) slot - 1 else slot
                         val line = messages.getOrNull(index) ?: return@items
                         if (editing != index) {
-                            ChatBubble(line,labels) { if (ready) { edit.finishRemoval(); editing = index } }
+                            Box(Modifier.alpha(if(dragged==index) .24f else 1f)) {
+                                ChatBubble(line,labels) { if (ready) { edit.finishRemoval(); editing = index } }
+                            }
                         } else {
                             val requester = remember { FocusRequester() }
                             val alignment = if (line.mine) Alignment.End else Alignment.Start
@@ -613,16 +617,27 @@ internal fun ConversationPage(edit: ConversationSession, photos: LocalPhotos, ex
                                     if(members.size<=1)TextButton({ change(index) { it.copy(mine = !it.mine,author=if(it.mine)members.firstOrNull() else null) } }) {
                                         Text(if (line.mine) "改为对方" else "改为我")
                                     }
-                                    TextButton({
+                                    ChatLineActions(ready,index==0,index==messages.lastIndex,
+                                        insert={after ->
+                                            edit.insertLine(index,after)?.let { target ->
+                                                scope.launch { listState.scrollToItem(target) }
+                                            }
+                                        },move={step ->
+                                            if(edit.moveLine(index,index+step))scope.launch { listState.scrollToItem(index+step) }
+                                        })
+                                    DeleteAction("删除这句") {
                                         edit.removeLine(index)
                                         focus.clearFocus()
-                                    }) { Text("删除这句",color = SecondaryInk) }
-                                    TextButton({ editing = null; focus.clearFocus() }, enabled = line.text.isNotBlank()) { Text("收起") }
+                                    }
+                                    IconButton({ editing = null; focus.clearFocus() }, enabled = line.text.isNotBlank()) {
+                                        JournalIcon(JournalIcons.Check,"收起",Modifier.size(20.dp))
+                                    }
                                 }
                             }
                             LaunchedEffect(index) { requester.requestFocus() }
                         }
                     }
+                }
                 }
             }
             ConversationComposer(

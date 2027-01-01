@@ -46,7 +46,7 @@ internal fun Context.diaryCutoff()=getSharedPreferences("writing",0).getInt("cut
         icon=JournalIcons.Clock,selected=h==hour) { choose(h) }
 }
 
-@Composable internal fun ReadingBookmark(entry:DiaryEntry,list:LazyListState,fromSearch:Boolean) {
+@Composable internal fun ReadingBookmark(entry:DiaryEntry,list:LazyListState,fromSearch:Boolean, headerShift:Int=0) {
     val context=LocalContext.current
     val store=remember {context.getSharedPreferences("bookmarks",0)}
     val revision=remember(entry) {entry.readingRevision()}
@@ -55,7 +55,7 @@ internal fun Context.diaryCutoff()=getSharedPreferences("writing",0).getInt("cut
         if(!ready && !fromSearch) {
             val parts=store.getString(entry.id,null)?.split(",")
             if(parts?.size==4 && parts[0].toIntOrNull()==revision && parts.joinToString(",").validReadingMark(entry)) {
-                list.scrollToItem(parts[1].toIntOrNull()?:0,parts[2].toIntOrNull()?:0)
+                list.scrollToItem(parts[1].toInt()+headerShift,parts[2].toIntOrNull()?:0)
             }
         }
         ready=true
@@ -63,9 +63,9 @@ internal fun Context.diaryCutoff()=getSharedPreferences("writing",0).getInt("cut
     val save by rememberUpdatedState<()->Unit>({
         if(ready && !fromSearch && list.layoutInfo.totalItemsCount>0) {
             val edit=store.edit()
-            if(!list.canScrollBackward || !list.canScrollForward) edit.remove(entry.id)
+            if(list.firstVisibleItemIndex<headerShift || !list.canScrollBackward || !list.canScrollForward) edit.remove(entry.id)
             else {
-                edit.putString(entry.id,"$revision,${list.firstVisibleItemIndex},${list.firstVisibleItemScrollOffset},${System.currentTimeMillis()}")
+                edit.putString(entry.id,"$revision,${list.firstVisibleItemIndex-headerShift},${list.firstVisibleItemScrollOffset},${System.currentTimeMillis()}")
                 val old=store.all
                 if(old.size>=80 && entry.id !in old)old.minByOrNull { it.value.toString().substringAfterLast(',') }?.let{edit.remove(it.key)}
             }

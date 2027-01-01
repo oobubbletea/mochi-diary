@@ -70,7 +70,7 @@ internal fun Instrumentation.verifyStoryChoicesUi(wordsOnly:Boolean=false,photos
     fun tap(name:String){
         // The changed-source message also ends in "预览".
         var node=when(name){
-            "预览"->waitFor(name){it.isEnabled && it.text?.toString()?.trim()==name}
+            "预览"->waitFor(name){it.isEnabled && it.contentDescription?.toString()==name}
             "选择当前项","取消选择当前项"->waitFor(name){it.isEnabled && it.contentDescription?.toString()==name}
             else->find(name)
         }
