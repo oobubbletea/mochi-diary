@@ -18,8 +18,8 @@ android {
         applicationId = 'com.localdiary.android'
         minSdk = 26
         targetSdk = 36
-        versionCode = 60
-        versionName = '1.0.0'
+        versionCode = 61
+        versionName = '1.0.1'
         // Regular builds never read personal credentials, even on the owner's computer.
         buildConfigField 'String', 'PERSONAL_AMAP_ANDROID', '""'
         buildConfigField 'String', 'PERSONAL_AMAP_WEB', '""'

@@ -50,6 +50,7 @@ internal class StorySource(
             if(options.dates)add(row.source.date.toString())
             val diary=row.diary
             add(diary?.markdown ?: row.source.body)
+            row.moment?.dialogue?.takeIf(String::isNotEmpty)?.let { add(it) }
             if(diary!=null){
                 add(diary.lettering)
                 add(diary.photoOffsets.joinToString(","))

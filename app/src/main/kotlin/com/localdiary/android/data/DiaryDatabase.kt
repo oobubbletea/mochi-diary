@@ -78,6 +78,7 @@ data class Thought(
     @ColumnInfo(defaultValue = "'[]'") val photos: List<String> = emptyList(),
     @ColumnInfo(defaultValue = "NULL") val deletedAt: Long? = null,
     @ColumnInfo(defaultValue = "'[]'") val comments: List<RecordComment> = emptyList(),
+    @ColumnInfo(defaultValue = "''") val dialogue: String = "",
 )
 
 // Projection for local photo picking. Keep text, conversations and comments out of this query.
@@ -297,7 +298,13 @@ val migrateLettering = object : Migration(28,29) {
     }
 }
 
-@Database(entities = [DiaryVersion::class, DiaryEntry::class, Thought::class, Person::class, Visit::class, AnnualDate::class, Keepsake::class, RemovedItem::class, DraftHandoff::class], version = 35)
+val migrateThoughtChats = object : Migration(35,36) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE thoughts ADD COLUMN dialogue TEXT NOT NULL DEFAULT ''")
+    }
+}
+
+@Database(entities = [DiaryVersion::class, DiaryEntry::class, Thought::class, Person::class, Visit::class, AnnualDate::class, Keepsake::class, RemovedItem::class, DraftHandoff::class], version = 36)
 @TypeConverters(PhotoReferences::class)
 abstract class DiaryDatabase : RoomDatabase() {
     abstract fun keepsakes(): KeepsakeDao

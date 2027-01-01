@@ -24,7 +24,7 @@ import org.json.JSONObject
 import com.localdiary.android.data.DiaryEntry
 import java.time.LocalDate
 
-internal data class DiaryDetails(val moods: List<String>, val weather: String?, val cropOrigins:Map<String,String> = emptyMap(),val lettering:String="",val links:DiaryLinks=DiaryLinks())
+internal data class DiaryDetails(val moods: List<String>, val weather: String?, val cropOrigins:Map<String,String> = emptyMap(),val lettering:String="",val links:DiaryLinks=DiaryLinks(),val dialogue:String="")
 
 @Composable
 internal fun WeatherFilters(filter: SearchFilters, update: (SearchFilters) -> Unit) {

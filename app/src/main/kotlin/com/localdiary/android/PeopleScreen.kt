@@ -55,10 +55,12 @@ internal fun personRecords(diaries: List<DiaryEntry>, moments: List<Thought>): L
             it.markdown.chatPersonIds(),it.markdown.chatRosterIds(),row.time,row.nextDay)
     } + moments.map {
         val row = CalendarRecord.Moment(it)
-        val body = listOf(it.foodDetails.shopName, it.foodDetails.drinkName, it.text)
+        val body = listOf(it.foodDetails.shopName, it.foodDetails.drinkName, it.readableThought())
             .filter(String::isNotBlank).joinToString(" · ")
         PersonRecord(row.sourceKey, row.kind.label, row.day, it.createdAt, body,
-            if (it.isFood) listOf(body, it.foodDetails.nextOrder).joinToString("\n") else it.text, time=row.time)
+            if (it.isFood) listOf(body, it.foodDetails.nextOrder).joinToString("\n")
+            else if (it.dialogue.isEmpty()) it.text else it.text + "\n" + it.dialogue.diaryMentionText(),
+            it.dialogue.chatPersonIds(), it.dialogue.chatRosterIds(), time=row.time)
     }).sortedWith(personRecordOrder.reversed())
 }
 

@@ -109,6 +109,7 @@ internal suspend fun exportJournal(database: DiaryDatabase, photos: LocalPhotos,
             }
             for (t in thoughts) record(if (t.isFood) "food" else "thought",t.id,thoughtTime(t).toLocalDate(),
                 t.createdAt,"",t.text,t.photos,t.latitude,t.longitude,t.placeName,t.placeGroup)
+                .apply { if (t.dialogue.isNotEmpty()) put("dialogue", t.dialogue) }
                 .put("zone",t.zoneId).put("mood",t.mood).put("kind",t.foodDetails.foodKind?.name)
                 .put("shop",t.foodDetails.shopName).put("drink",t.foodDetails.drinkName)
                 .put("drinkTemperature",t.foodDetails.drinkTemperature?.name).put("drinkSugar",t.foodDetails.drinkSugar?.name)
@@ -390,7 +391,10 @@ internal suspend fun readJournal(database: DiaryDatabase, photos: LocalPhotos, f
                         val isFood=type=="food"
                         val details=FoodDetails(r.nullString("kind")?.let(FoodKind::valueOf),r.optString("shop"),r.optString("drink"),r.optString("nextOrder"),r.nullString("drinkCategory"),
                             DrinkTemperature.parse(r.nullString("drinkTemperature")),DrinkSugar.parse(r.nullString("drinkSugar")))
-                        val moment=Thought(id,stamp,ZoneId.of(r.getString("zone")).id,body,isFood,details,placeGroup=group,mood=r.nullString("mood"),latitude=lat,longitude=lon,placeName=place,photos=emptyList(),comments=r.recordComments())
+                        val dialogue = r.optString("dialogue")
+                        require(dialogue.isEmpty() || (!isFood && dialogue.validThoughtDialogue()))
+                        val moment=Thought(id,stamp,ZoneId.of(r.getString("zone")).id,body,isFood,details,placeGroup=group,mood=r.nullString("mood"),latitude=lat,longitude=lon,placeName=place,photos=emptyList(),comments=r.recordComments(),
+                            dialogue=dialogue.relinkThoughtDialogue(plan::person))
                         var target=id
                         if(localMoment!=null){
                             val oldRefs=localMoment.photos.map(plan::local)
@@ -404,6 +408,7 @@ internal suspend fun readJournal(database: DiaryDatabase, photos: LocalPhotos, f
                                 add(if(isFood)"吃喝" else "碎碎念")
                                 if(oldRefs!=newRefs)add("照片")
                                 if(localMoment.text!=body)add("正文")
+                                if(localMoment.dialogue!=moment.dialogue)add("对话")
                                 if(localMoment.foodDetails!=details)add("点单信息")
                                 if(localMoment.comments!=moment.comments)add("评论")
                                 if(localMoment.mood!=moment.mood)add("心情")

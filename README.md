@@ -1,8 +1,8 @@
 # 日记
 
-## [下载 Android 版 · 1.0.0 ↗](https://github.com/oobubbletea/mochi-diary/releases/latest/download/Diary.apk)
+## [下载 Android 版 · 1.0.1 ↗](https://github.com/oobubbletea/mochi-diary/releases/latest/download/Diary.apk)
 
-[打开应用介绍页](https://oobubbletea.github.io/mochi-diary/)　·　[版本说明](https://github.com/oobubbletea/mochi-diary/releases/tag/v1.0.0)　·　[使用指南](docs/features.md)
+[打开应用介绍页](https://oobubbletea.github.io/mochi-diary/)　·　[版本说明](https://github.com/oobubbletea/mochi-diary/releases/tag/v1.0.1)　·　[使用指南](docs/features.md)
 
 Android 8.0 及以上　/　ARM 手机　/　198 MiB　/　免费
 
@@ -32,7 +32,18 @@ Android 8.0 及以上　/　ARM 手机　/　198 MiB　/　免费
   <a href="docs/showcase/page6.jpg"><img src="docs/showcase/page6.jpg" width="32%" alt="记一杯喜欢的茶"></a>
 </p>
 
-## 1.0.0 有什么新变化？
+## 1.0.1　碎碎念也能记对话了
+
+> 去海边吗？<br>
+> 我五分钟就到。
+
+就这两句，也值得记下来。点碎碎念底部的**对话**，手动写几句，或从聊天截图里识别。可以用常用群聊，也可以只写「店员」，不必建人物、补正文。
+
+时间轴先露出两句，轻点就能展开。分享成网页时，对话默认留在本机，勾选「附上对话」才会放进去。
+
+[查看 1.0.1 更新说明](docs/update-101.md)
+
+## 1.0.0　从记录到分享
 
 <p align="center">
   <a href="docs/site/01.jpg"><img src="docs/site/01.jpg" width="32%" alt="托盘里看大图，插入到光标处"></a>

@@ -60,7 +60,7 @@ internal fun Instrumentation.verifyEditorSession() {
             activity.setContent { WarmTheme { Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 if (slot == quick) {
                     QuickThoughtComposer(app.maps, emptyList(), photos, false, now, 0, null,
-                        {}, { _,_,_,_,_,_-> }, {}, quick)
+                        {}, { _,_,_,_,_,_,_-> }, {}, quick)
                 } else {
                     val thought = if (slot == food) Thought(food, now.toInstant().toEpochMilli(),
                         now.zone.id, "", true, FoodDetails(FoodKind.Drink)) else null

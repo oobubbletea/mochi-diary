@@ -98,7 +98,11 @@ internal class StoryRowReview(private val options:StoryOptions) {
         options.excerpts[record.source.key]?.let {
             return try{record.selectedProse(it,mask).text}catch(_:StaleStoryExcerpt){"原文已变，请重新选段"}
         }
-        val diary=record.diary ?: return mask.mask(record.source.body)
+        val diary=record.diary ?: return buildList {
+            add(mask.mask(record.excerpt))
+            if (options.chats) for (chat in record.moment?.dialogue.orEmpty().thoughtChats())
+                mask.maskChat(chat.messages).anonymousChat().forEach { add(it.text) }
+        }.filter(String::isNotBlank).joinToString(" ")
         val layout=diary.storyLayout() ?: return ""
         val pieces=layout.pieces()
         val paragraphs=layout.shareableParagraphs(pieces) ?: return ""

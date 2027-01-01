@@ -34,7 +34,8 @@ internal class PersonNameMatcher(people: List<Person>) {
 
     fun editorMatches(key: String, text: String): Set<String> = when {
         empty || text.isBlank() || key.startsWith("food/") -> emptySet()
-        key.startsWith("diary/") -> find(text.diaryMentionText(), text.chatPersonIds()).first
+        key.startsWith("diary/") || (key.startsWith("thought/") && conversationPattern.containsMatchIn(text)) ->
+            find(text.diaryMentionText(), text.chatPersonIds()).first
         else -> find(text).first
     }
 }

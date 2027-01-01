@@ -163,7 +163,7 @@ internal fun Instrumentation.verifyMediaShelf(app:DiaryApplication,day:LocalDate
         var saved:String?=null
         show {
             QuickThoughtComposer(app.maps,emptyList(),app.photos,false,now,0,null,{error("location not expected")},
-                {_,_,_,text,_,_->saved=text},{},quick)
+                {_,_,_,text,_,_,_->saved=text},{},quick)
         }
         fun enter(label:String,value:String){
             fun inputs(n:Node?):List<Node> {

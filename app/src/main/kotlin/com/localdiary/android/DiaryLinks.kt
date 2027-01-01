@@ -128,20 +128,22 @@ internal suspend fun DiaryDatabase.commitDiaryLinks(id:String,text:String,change
             val keys=if(visitId in changes.visitRemoves) visit.diaryKeys-key else (visit.diaryKeys+key).distinct()
             if(keys!=visit.diaryKeys) personal().save(visit.copy(diaryKeys=keys))
         }
-        if(changes.chats.isNotEmpty()){
-            // Resolve conflicts across all surviving conversations before learning
-            // any names or avatars. The first block is not more authoritative.
-            val names=mutableListOf<Pair<String,String>>()
-            val avatars=mutableListOf<Pair<String,ChatAvatarKey>>()
-            for(match in conversationPattern.findAll(text)){
-                val hints=changes.chats[match.groupValues[1]] ?: continue
-                val spoken=conversationLines(match.groupValues[4]).mapNotNull{it.author?.id}.toSet()
-                val confirmed=hints.only(spoken)
-                names+=confirmed.names.toList()
-                for((person,encoded) in confirmed.avatars)
-                    ChatAvatarKey.read(encoded)?.let{ avatars+=person to it }
-            }
-            rememberChatAliases(names,avatars,recordKey="diary/"+id)
-        }
+        commitChatHints("diary/$id", text, changes)
     }
+}
+
+internal suspend fun DiaryDatabase.commitChatHints(recordKey:String,text:String,changes:DiaryLinks) {
+    if (changes.chats.isEmpty()) return
+    // Resolve conflicts across all surviving conversations before learning aliases.
+    val names = mutableListOf<Pair<String,String>>()
+    val avatars = mutableListOf<Pair<String,ChatAvatarKey>>()
+    for (match in conversationPattern.findAll(text)) {
+        val hints = changes.chats[match.groupValues[1]] ?: continue
+        val spoken = conversationLines(match.groupValues[4]).mapNotNull { it.author?.id }.toSet()
+        val confirmed = hints.only(spoken)
+        names += confirmed.names.toList()
+        for ((person,encoded) in confirmed.avatars)
+            ChatAvatarKey.read(encoded)?.let { avatars += person to it }
+    }
+    rememberChatAliases(names,avatars,recordKey=recordKey)
 }

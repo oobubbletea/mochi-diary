@@ -160,6 +160,17 @@ private class StoryWriter(val app:DiaryApplication,val out:OutputStream,val file
         }
         put(android.text.TextUtils.htmlEncode(body.substring(at))+"</p>")
     }
+    private fun conversation(messages: List<ChatLine>) {
+        if (!options.chats) return
+        begin()
+        put("<section>")
+        for (line in redaction.maskChat(messages).anonymousChat()) {
+            put(if (line.mine) "<p class='me'>" else "<p>")
+            put(android.text.TextUtils.htmlEncode(line.text) + "</p>")
+        }
+        put("</section>")
+    }
+
     suspend fun record(row:RevisitRecord) {
         val date=if(options.dates) row.source.date.format(dayLabel).html()+"　" else ""
         heading="<article><time>"+date+row.source.type.html()+"</time>"
@@ -169,7 +180,8 @@ private class StoryWriter(val app:DiaryApplication,val out:OutputStream,val file
             val selected=row.selectedProse(excerpt,redaction)
             prose(selected.text,selected.styles)
         } else if(diary==null) {
-            prose(redaction.mask(row.source.body))
+            prose(redaction.mask(row.excerpt))
+            for (chat in row.moment?.dialogue.orEmpty().thoughtChats()) conversation(chat.messages)
             pictures(row.photos,true)
         } else {
             val layout=diary.storyLayout() ?: return
@@ -200,15 +212,7 @@ private class StoryWriter(val app:DiaryApplication,val out:OutputStream,val file
                         }
                         pictures(piece.refs.filterNot{it in layout.voices.values},true)
                     }
-                    is DiaryPiece.Conversation -> if(options.chats){
-                        begin()
-                        put("<section>")
-                        for(line in redaction.maskChat(piece.messages).anonymousChat()) {
-                            put(if(line.mine)"<p class='me'>" else "<p>")
-                            put(android.text.TextUtils.htmlEncode(line.text)+"</p>")
-                        }
-                        put("</section>")
-                    }
+                    is DiaryPiece.Conversation -> conversation(piece.messages)
                 }
             }
         }

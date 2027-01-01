@@ -23,7 +23,7 @@ internal data class StoryProse(val text:String,val styles:List<InkRun> = emptyLi
 // Exclude embedded records, speakers and attachments even when their normal
 // share switches are enabled. Piece offsets for lettering count only prose.
 private fun RevisitRecord.proseForSelection(withStyles:Boolean):StoryProse {
-    val entry=diary ?: return StoryProse(source.body)
+    val entry=diary ?: return StoryProse(excerpt)
     val layout=entry.storyLayout() ?: return StoryProse("")
     val pieces=layout.pieces()
     val paragraphs=layout.shareableParagraphs(pieces) ?: return StoryProse("")

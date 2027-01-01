@@ -77,6 +77,7 @@ class DiaryApplication : Application() {
             .addMigrations(com.localdiary.android.data.migrateVisitLinks)
             .addMigrations(com.localdiary.android.data.migrateOngoingVisits)
             .addMigrations(com.localdiary.android.data.migrateVisitDays)
+            .addMigrations(com.localdiary.android.data.migrateThoughtChats)
             .addMigrations(migrateDiaryPhotos, migrateDiaryLocations, com.localdiary.android.data.migrateThoughtLocations, com.localdiary.android.data.migrateDiaryMoods, com.localdiary.android.data.migrateFoodAlbum, com.localdiary.android.data.migrateDrinkDetails, migrateThoughtMood, com.localdiary.android.data.migratePlaceGroups, com.localdiary.android.data.migratePhotoOffsets, com.localdiary.android.data.migrateDiaryTitles, com.localdiary.android.data.migrateRecentlyDeleted, com.localdiary.android.data.migratePersonalRecords, com.localdiary.android.data.migratePersonExclusions)
             .addMigrations(com.localdiary.android.data.migrateAnnualDates, com.localdiary.android.data.migrateRecordComments, com.localdiary.android.data.migratePersonAvatars)
             .addMigrations(com.localdiary.android.data.migrateAnnualCalendar,com.localdiary.android.data.migrateLettering,com.localdiary.android.data.migrateChatAvatars)
@@ -323,19 +324,20 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
             }
         }
     }
-    fun saveThought(time: ZonedDateTime, point: Place?, automaticPlace: Boolean, quickText: String, quickMood: String?, sources: List<String>, links:PeopleChanges) {
+    fun saveThought(time: ZonedDateTime, point: Place?, automaticPlace: Boolean, quickText: String, quickMood: String?, sources: List<String>, links:PeopleChanges, chat:ThoughtTranscript) {
         val thought = Thought(UUID.randomUUID().toString(), time.toInstant().toEpochMilli(),
-            time.zone.id, quickText.trim(), mood = quickMood, latitude = point?.lat, longitude = point?.lon, placeName = point?.name)
+            time.zone.id, quickText.trim(), mood = quickMood, latitude = point?.lat, longitude = point?.lon, placeName = point?.name, dialogue = chat.blocks)
         val key = quickKey
         val people = links.forCommit()
         val day = time.toLocalDate().toEpochDay()
-        changeRecord(key, saveFailed, cleanup = {
+        changeRecord(key, saveFailed, chatTarget = "moment/" + thought.id, cleanup = {
             sources.forEach(photos::releasePickerAccess)
         }) { _, submission ->
             photos.save(sources, emptyList(), includeCapture = true) { refs ->
                 submission.commitTo(database) {
                     thoughtDao.save(thought.copy(photos = refs))
                     people.applyTo(database.personal(), "thought/" + thought.id)
+                    database.commitChatHints("thought/" + thought.id, chat.blocks, chat.links)
                 }
             }
             if (point != null && point.name.isBlank()) writes.viewModelScope.launch {
@@ -657,7 +659,7 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
                                     val key = "moment/" + thoughtId
                                     val old = opened ?: existing.copy(id = UUID.randomUUID().toString())
                                     val people = links.forCommit()
-                                    changeRecord(key, saveFailed, cleanup = {
+                                    changeRecord(key, saveFailed, chatTarget = if (old.isFood) null else key, cleanup = {
                                         sources.forEach(photos::releasePickerAccess)
                                         database.releasePast(photos, old.photos - sources.toSet())
                                     }) { _, submission ->
@@ -667,6 +669,7 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
                                             val crops = photos.cropKeys(old.photos, sources, refs, details.cropOrigins)
                                             val next = old.copy(
                                                 text = text, photos = refs, foodDetails = foodDetails, mood = mood,
+                                                dialogue = details.dialogue,
                                                 createdAt = time?.toInstant()?.toEpochMilli() ?: old.createdAt,
                                                 zoneId = time?.zone?.id ?: old.zoneId,
                                                 latitude = point?.lat, longitude = point?.lon, placeName = label
@@ -674,6 +677,7 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
                                             submission.commitTo(database) {
                                                 database.commitMoment(opened, next, crops)
                                                 people.applyTo(database.personal(), prefix + old.id)
+                                                database.commitChatHints(prefix + old.id, details.dialogue, details.links)
                                             }
                                         }
                                         if (opened == null) {
@@ -809,7 +813,7 @@ internal fun DiaryApp(database: DiaryDatabase, photos: LocalPhotos, maps: Offlin
                     val links = rememberPeopleChanges(drafts,quickKey)
                     QuickThoughtComposer(maps, entries, photos, busy, momentStart?.let(ZonedDateTime::parse),
                         draftNumber, pendingLocationTime, { pendingLocationTime=it.toString() },
-                        { stamp, point, automatic, text, mood, refs -> pendingLocationTime=null; saveThought(stamp,point,automatic,text,mood,refs,links) },
+                        { stamp, point, automatic, text, mood, refs, chat -> pendingLocationTime=null; saveThought(stamp,point,automatic,text,mood,refs,links,chat) },
                         { if(!busy) writingThought=false },quickKey,links,thoughts,quickFeedback)
                 }
             }

@@ -54,7 +54,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.localdiary.android.data.LocalPhotos
 
 @Composable
-private fun ChatBubble(line: ChatLine, labels:Map<String,String>,edit: (() -> Unit)?) {
+internal fun ChatBubble(line: ChatLine, labels:Map<String,String>,edit: (() -> Unit)?) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (line.mine) Alignment.CenterEnd else Alignment.CenterStart) {
         val color = if (line.mine) Color(0xFFDFEAD9) else Color(0xFFEEEAE4)
         val limit=maxWidth*.83f
@@ -280,6 +280,7 @@ internal fun ConversationEditor(existing: DiaryPiece.Conversation?, photos: Loca
                                 onDraft: (ChatDraft?) -> Unit, dismiss: () -> Unit,
                                 initialHints:ChatHints=ChatHints(),stageHints:(ChatHints)->Unit={},
                                 session: ConversationSession? = null,
+                                insertLabel: String = "插入日记",
                                 save: (List<ChatLine>, String, String,List<ChatMember>) -> Unit) {
     val localScope = rememberCoroutineScope()
     val edit = session ?: remember { ConversationSession(localScope, existing, restored, initialHints) }
@@ -363,13 +364,14 @@ internal fun ConversationEditor(existing: DiaryPiece.Conversation?, photos: Loca
         return
     }
     ConversationWindow(::closeChat) {
-        ConversationPage(edit, photos, existing, ::closeChat, stageHints, save)
+        ConversationPage(edit, photos, existing, ::closeChat, stageHints, insertLabel, save)
     }
 }
 
 @Composable
 internal fun ConversationPage(edit: ConversationSession, photos: LocalPhotos, existing: DiaryPiece.Conversation?,
                              closeChat: () -> Unit, stageHints: (ChatHints) -> Unit,
+                             insertLabel: String = "插入日记",
                              save: (List<ChatLine>, String, String, List<ChatMember>) -> Unit) {
     var hints by edit.hints
     var scene by edit.scene
@@ -512,7 +514,7 @@ internal fun ConversationPage(edit: ConversationSession, photos: LocalPhotos, ex
                     if (!hasContent && existing != null) {
                         TextButton({ stageHints(ChatHints()); save(emptyList(), partnerName.trim(), scene.trim(),emptyList()) }, enabled = ready) { Text("移除对话") }
                     } else {
-                        ConfirmAction(if (existing == null) "插入日记" else "保存修改", enabled = ready && hasContent) {
+                        ConfirmAction(if (existing == null) insertLabel else "保存修改", enabled = ready && hasContent) {
                             val lines = messages.map { it.copy(text = it.text.trim()) }
                             val output=if (draft.isBlank()) lines else lines + message(draft)
                             stageHints(hints.only(output.mapNotNull{it.author?.id}.toSet()))

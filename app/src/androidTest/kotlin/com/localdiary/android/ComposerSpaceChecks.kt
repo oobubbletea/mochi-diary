@@ -58,7 +58,7 @@ internal fun Instrumentation.verifyComposerSpace() {
         tap("音频与录音");node("选择音频文件");node("录音");capture("sounds")
         sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
         runOnMainSync {screen.setContent {WarmTheme {
-            QuickThoughtComposer(app.maps,emptyList(),app.photos,false,null,918,null,{}, {_,_,_,_,_,_->},{})
+            QuickThoughtComposer(app.maps,emptyList(),app.photos,false,null,918,null,{}, {_,_,_,_,_,_,_->},{})
         }}}
         val hint=targetContext.getString(R.string.quick_thought)
         tap(hint)

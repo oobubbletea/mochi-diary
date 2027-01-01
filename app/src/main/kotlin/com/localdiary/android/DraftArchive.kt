@@ -241,6 +241,9 @@ internal suspend fun restoreDraftArchive(zip: ZipFile, photos: LocalPhotos, rest
             body.relinkDraftBody(plan)
         }
         if (copiedPeople) {
+            if (body != null && body.has("dialogue")) {
+                body.put("dialogue", body.getString("dialogue").relinkThoughtDialogue(plan::person))
+            }
             chat?.getJSONObject("items")?.let { items ->
                 for (slot in items.keys()) items.getJSONObject(slot).relinkChatDraft(plan)
             }

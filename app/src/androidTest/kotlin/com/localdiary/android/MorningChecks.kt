@@ -105,7 +105,7 @@ internal fun Instrumentation.verifyIncomingDrafts() = runBlocking {
         runOnMainSync {
             screen.setContent { WarmTheme {
                 QuickThoughtComposer(app.maps, emptyList(), app.photos, false, null, 30, null, {},
-                    { _,_,_,_,_,_ -> }, {}, quickKey = open)
+                    { _,_,_,_,_,_,_ -> }, {}, quickKey = open)
                 androidx.compose.runtime.SideEffect { opened.countDown() }
             } }
         }

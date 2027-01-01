@@ -124,7 +124,8 @@ internal fun backupSignatures(entries: List<DiaryEntry>, thoughts: List<Thought>
             val extras = if (needsSlots && !distinctPair && !legacyThoughtCopyIds) fields else fields.filterNotNull()
             put("moment/" + t.id, signature(t.createdAt, t.zoneId, t.text, t.isFood,
                 details.foodKind?.name, details.shopName, details.drinkName, t.photos,
-                t.mood, t.latitude, t.longitude, t.placeName, t.placeGroup, *extras.toTypedArray()))
+                t.mood, t.latitude, t.longitude, t.placeName, t.placeGroup, *extras.toTypedArray(),
+                *listOfNotNull(t.dialogue.takeIf(String::isNotEmpty)?.let { JSONObject().put("dialogue", it) }).toTypedArray()))
         }
     }
 }

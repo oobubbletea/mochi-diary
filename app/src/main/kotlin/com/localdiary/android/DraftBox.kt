@@ -100,7 +100,8 @@ internal fun draftSummaries(snapshot: Map<String, *>, moments: Map<String, Thoug
         val foodKind = if (kind == RecordKind.Food) body?.draftFoodKind(moment?.foodDetails?.foodKind) else null
         val shop = body?.optString("shop").orEmpty().trim()
         val drink = if (foodKind == FoodKind.Drink) body?.optString("drink").orEmpty().trim() else ""
-        val preview = text ?: listOf(body?.optString("title").orEmpty(), drink, shop).firstOrNull { it.isNotBlank() }
+        val preview = text ?: body?.optString("dialogue")?.diaryPreview()?.lineSequence()?.firstOrNull { it.isNotBlank() }
+            ?: listOf(body?.optString("title").orEmpty(), drink, shop).firstOrNull { it.isNotBlank() }
             ?: buildList {
                 chat?.optJSONObject("items")?.let { items ->
                     val name = items.keys().asSequence().map { items.optJSONObject(it)?.optString("name").orEmpty().trim() }
@@ -147,7 +148,10 @@ internal fun matchingDrafts(drafts: List<DraftSummary>, snapshot: Map<String,*>,
                         yield(DraftField(DiaryWeather.label(body.optString("weather")), true))
                         if (body.has("moods")) yield(DraftField(resolveDiaryMoods(body.strings("moods")).joinToString(" · ") { it.label }, true))
                     }
-                    RecordKind.Thought -> thoughtMood(body.optString("mood"))?.let { yield(DraftField(it.label, true)) }
+                    RecordKind.Thought -> {
+                        thoughtMood(body.optString("mood"))?.let { yield(DraftField(it.label, true)) }
+                        if (body.has("dialogue")) yield(DraftField(body.optString("dialogue").diaryPreview()))
+                    }
                     RecordKind.Food -> if (body.draftFoodKind(draft.foodKind) == FoodKind.Drink) {
                         val drink = body.optString("drink")
                         yield(DraftField(drink, true))

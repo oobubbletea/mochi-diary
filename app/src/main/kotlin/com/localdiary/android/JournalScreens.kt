@@ -307,7 +307,7 @@ internal fun QuickThoughtComposer(
     draftNumber: Int,
     pendingLocationTime: String?,
     onAwaitLocation: (ZonedDateTime) -> Unit,
-    onSave: (ZonedDateTime, Place?, Boolean, String, String?, List<String>) -> Unit,
+    onSave: (ZonedDateTime, Place?, Boolean, String, String?, List<String>, ThoughtTranscript) -> Unit,
     close: () -> Unit,
     quickKey:String="quick",
     peopleChanges:PeopleChanges?=null,
@@ -322,6 +322,7 @@ internal fun QuickThoughtComposer(
     val peopleIds = peopleChanges?.added.orEmpty()
     val removedPeople = peopleChanges?.removed.orEmpty()
     val restored = remember(quickKey,draftNumber) { store.read(quickKey) }
+    val chats = remember(quickKey,draftNumber) { ThoughtChats(store, quickKey, restored, "") }
     val initialText = restored?.optString("body").orEmpty()
     var header by remember(quickKey,draftNumber) { mutableStateOf(workNote(initialText)) }
     var body by remember(quickKey,draftNumber) { mutableStateOf(if(header==null) initialText else initialText.substringAfter('\n',"")) }
@@ -342,20 +343,20 @@ internal fun QuickThoughtComposer(
     fun persist() {
         if (store.writing(quickKey)) return
         val draft = withWork(header, body)
-        if (peopleIds.isEmpty() && draft.isEmpty() && selected.isEmpty() && mood == null && details.draftMetadata == "{}") store.clearBody(quickKey)
-        else store.writeMoment(quickKey, org.json.JSONObject(details.draftMetadata).put("body", draft)
+        if (peopleIds.isEmpty() && draft.isEmpty() && chats.value.blocks.isEmpty() && selected.isEmpty() && mood == null && details.draftMetadata == "{}") store.clearBody(quickKey)
+        else store.writeMoment(quickKey, chats.value.writeTo(org.json.JSONObject(details.draftMetadata)).put("body", draft)
             .put("photos", org.json.JSONArray(selected)).put("mood", mood).put("added",org.json.JSONArray(peopleIds))
             .apply { if (removedPeople.isNotEmpty()) put("removed", org.json.JSONArray(removedPeople)) }
             .put("start", start?.toString()).put("photoReceipt", photoReceipt))
     }
-    LaunchedEffect(draft, selected, mood, details.draftMetadata,peopleIds,removedPeople) { persist() }
+    LaunchedEffect(draft, selected, mood, details.draftMetadata,peopleIds,removedPeople,chats.value) { persist() }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
         if (!busy) persist()
     }
     LaunchedEffect(pendingLocationTime, details.locating, details.ready) {
         if (pendingLocationTime != null && !details.locating && details.ready) {
             persist()
-            onSave(ZonedDateTime.parse(pendingLocationTime), details.place, details.automaticPlace, draft, mood, selected.toList())
+            onSave(ZonedDateTime.parse(pendingLocationTime), details.place, details.automaticPlace, draft, mood, selected.toList(), chats.value)
         }
     }
     val focus = LocalFocusManager.current
@@ -388,15 +389,15 @@ internal fun QuickThoughtComposer(
     }
     JournalPage("碎碎念", { persist(); close() }, canDismiss = !busy && !copying, actions = {
                 if(peopleChanges!=null) RecordPeople("thought/"+quickKey,peopleChanges,!busy && !copying && pendingLocationTime==null,
-                    currentText=draft)
+                    currentText=draft + chats.value.blocks)
                 val canRecord = !busy && !copying && pendingLocationTime == null && details.ready &&
-                    (draft.isNotBlank() || selected.isNotEmpty() || mood != null)
+                    (draft.isNotBlank() || selected.isNotEmpty() || mood != null || chats.value.blocks.isNotEmpty())
                 SendAction(stringResource(R.string.record_thought), canRecord, locating = pendingLocationTime != null) {
                     focus.clearFocus()
                     val stamp = details.time ?: clock.now()
                     persist()
                     if (details.locating || details.refreshStalePlace()) onAwaitLocation(stamp)
-                    else onSave(stamp, details.place, details.automaticPlace, draft, mood, selected.toList())
+                    else onSave(stamp, details.place, details.automaticPlace, draft, mood, selected.toList(), chats.value)
                 }
         }) {
             FeatureTip(Tip.Thought)
@@ -405,9 +406,13 @@ internal fun QuickThoughtComposer(
             RecordInput(body, { body = it }, stringResource(R.string.quick_thought),
                 modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical=12.dp,horizontal=4.dp),
                 style=MaterialTheme.typography.bodyLarge, enabled = !busy, contentFont = journalSerif)
-            if (selected.isNotEmpty()) {
-                Box(Modifier.heightIn(max=110.dp)) {
-                    PhotoStrip(photos, selected, size = 64, onView = { viewing = it }, onRemove = if (busy || copying) null else forget)
+            if (selected.isNotEmpty() || chats.chats.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().heightIn(max=148.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThoughtChatAttachments(chats, canPickWork)
+                    if (selected.isNotEmpty()) Box(Modifier.heightIn(max=110.dp)) {
+                        PhotoStrip(photos, selected, size = 64, onView = { viewing = it }, onRemove = if (busy || copying) null else forget)
+                    }
                 }
             }
             // Keep the recovery action in place when a save fails. A separate
@@ -419,10 +424,12 @@ internal fun QuickThoughtComposer(
                 IconButton(onClick = pickPhoto, enabled = !busy && !copying) {
                     JournalIcon(JournalIcons.Photo, stringResource(R.string.add_photo), Modifier.size(20.dp), tint = Ink)
                 }
+                ThoughtChatButton(chats, canPickWork)
                 ThoughtMoodPicker(mood, !busy, { mood = it }, compact = true)
                 WorkTool(canPickWork,header,pickWork)
             }
     }
+    ThoughtChatWindow(chats, photos, quickSession, (details.time ?: clock.now()).toLocalDate(), ::persist)
     var cropping by rememberSaveable { mutableStateOf<String?>(null) }
     viewing?.takeIf { it in selected }?.let { PhotoViewer(photos, it, selected, repairs=repairs, onCrop={cropping=it}, onClose = { viewing = null }) }
     cropping?.let { source ->
@@ -504,7 +511,10 @@ internal fun RecordEditor(
     var moods by rememberSaveable(recordKey) { mutableStateOf<List<String>>(draft?.optJSONArray("moods")?.let { draft.strings("moods") } ?: existing?.moods.orEmpty().toList()) }
     var text by document.body
     val isFood = thought?.isFood == true
-    val peopleButton: (@Composable () -> Unit)? = if (companions == null) null else { { companions(text) } }
+    val momentChats = if (!isDiary && !isFood) remember(draftKey) {
+        ThoughtChats(drafts, draftKey, draft, thought?.dialogue.orEmpty())
+    } else null
+    val peopleButton: (@Composable () -> Unit)? = if (companions == null) null else { { companions(text + momentChats?.value?.blocks.orEmpty()) } }
     // Only split off a header on open or explicit selection. Never move the cursor
     // by reinterpreting a sentence in the middle of typing.
     var workLine by document.workLine(!isDiary && !isFood)
@@ -625,10 +635,12 @@ internal fun RecordEditor(
             else drafts.clearBody(recordKey)
         } else if (thought != null && details != null) {
             val changed = text != existingText || selected != existingPhotos || momentMood != thought.mood ||
+                (momentChats != null && (momentChats.value.blocks != thought.dialogue || !momentChats.value.links.empty)) ||
                 kind != thought.foodDetails.foodKind || shop != thought.foodDetails.shopName || drink != thought.foodDetails.drinkName || nextOrder != thought.foodDetails.nextOrder || drinkCategory!=thought.foodDetails.drinkCategory ||
                 temperature!=thought.foodDetails.drinkTemperature || sugar!=thought.foodDetails.drinkSugar ||
                 details.draftMetadata != "{}" || addedPeople.isNotEmpty() || removedPeople.isNotEmpty()
             if (changed) drafts.writeMoment(draftKey, org.json.JSONObject(details.draftMetadata)
+                .apply { momentChats?.value?.writeTo(this) }
                 .put("body", text).put("photos", org.json.JSONArray(selected)).put("mood", momentMood)
                 .put("kind", kind?.name).put("shop", shop).put("drink", drink).put("nextOrder", nextOrder).put("drinkCategory",drinkCategory.orEmpty())
                 .put("drinkTemperature",temperature?.name.orEmpty()).put("drinkSugar",sugar?.name.orEmpty()).put("start", thoughtTime(thought).toString())
@@ -637,7 +649,7 @@ internal fun RecordEditor(
             else drafts.clearBody(draftKey)
         }
     }
-    LaunchedEffect(recordKey,diaryLinks,previous,lettering,text,selected,tray,moods,weather,point,offsets,date,kind,shop,drink,nextOrder,drinkCategory,temperature,sugar,momentMood,details?.draftMetadata,addedPeople,removedPeople) { persistDraft() }
+    LaunchedEffect(recordKey,diaryLinks,previous,lettering,text,selected,tray,moods,weather,point,offsets,date,kind,shop,drink,nextOrder,drinkCategory,temperature,sugar,momentMood,details?.draftMetadata,addedPeople,removedPeople,momentChats?.value) { persistDraft() }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_PAUSE) {
         // The very first edit may not have reached the draft store yet.
         if (!busy) persistDraft()
@@ -886,6 +898,7 @@ internal fun RecordEditor(
         focusAfter=step.layout.pieces().filterIsInstance<DiaryPiece.Prose>()
             .firstOrNull { it.run==activeRun && caret in it.start..it.end }?.key
     }
+    if (momentChats != null) ThoughtChatWindow(momentChats, photos, session, details?.time?.toLocalDate() ?: date, ::persistDraft)
     if (chatMenu) ContinueChatMenu(drafts, recordKey, { chatMenu = false }) {
         chatMenu = false
         chatSlot = it
@@ -936,13 +949,15 @@ internal fun RecordEditor(
         FoodDetails(kind, shop.trim(), drink.trim(), nextOrder.trim(), drinkCategory, temperature, sugar)
     else FoodDetails(kind, shop.trim())
     val hasContent = if (isFood) currentOrder().canSaveFood(recordKey, text, selected, addedPeople, details?.place)
-        else text.isNotBlank() || selected.isNotEmpty() || weather != null || moods.isNotEmpty() || momentMood != null
+        else text.isNotBlank() || selected.isNotEmpty() || weather != null || moods.isNotEmpty() || momentMood != null ||
+            !momentChats?.value?.blocks.isNullOrEmpty()
     val canSave = !busy && !copying && details?.ready != false && hasContent
     fun saveRecord() {
         focus.clearFocus()
         persistDraft()
         onSave(text, selected.toList(), details?.place ?: point?.copy(name = locationLabel.orEmpty()), details?.time,
-            DiaryDetails(moods.toList(),weather,cropOrigins.toMap(),lettering,diaryLinks), currentOrder(), momentMood, offsets.toList())
+            DiaryDetails(moods.toList(),weather,cropOrigins.toMap(),lettering,momentChats?.value?.links ?: diaryLinks,
+                momentChats?.value?.blocks.orEmpty()), currentOrder(), momentMood, offsets.toList())
     }
     val forgetPhoto = if (isDiary) null else photoRemoval(session, { selected }, moveMessages, busy || copying, details) {
         selected = ArrayList(it)
@@ -1186,18 +1201,21 @@ internal fun RecordEditor(
                     style = MaterialTheme.typography.bodyLarge, enabled = !busy, contentFont = journalSerif)
             }
             if (!isDiary && !isFood) {
+                if (momentChats != null) ThoughtChatAttachments(momentChats, !busy && !copying)
                 PhotoStrip(photos, selected, size = 120, onView = { viewing = it }, onRemove = ::removeSelectedPhoto, initialRef=commentFocus?.ref)
-                TextButton(onClick = pickPhoto, enabled = !busy && !copying) {
-                    JournalIcon(JournalIcons.Photo, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(7.dp))
-                    Text(stringResource(R.string.add_photo))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = pickPhoto, enabled = !busy && !copying) {
+                        JournalIcon(JournalIcons.Photo, stringResource(R.string.add_photo), Modifier.size(20.dp))
+                    }
+                    if (momentChats != null) ThoughtChatButton(momentChats, !busy && !copying)
                 }
                 thought?.let { RecordComments(it.id, false, it.comments,commentFocus,revision = it::editorRevision) }
             }
             if(!isDiary && thought!=null) MomentDiaryLinks(thought.id,entries)
         }
     }, feedback = {
-        if (!isDiary && onDelete != null && thought != null && text == existingText && selected == existingPhotos) {
+        if (!isDiary && onDelete != null && thought != null && text == existingText && selected == existingPhotos &&
+            momentChats?.value?.blocks.orEmpty() == thought.dialogue) {
             val record=revisitRecords(emptyList(), listOf(thought)).single()
             Row(verticalAlignment=Alignment.CenterVertically) {
                 KeepRecordAction(record)

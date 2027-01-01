@@ -37,7 +37,8 @@ private fun momentCaption(item: Thought) = if (item.isFood) {
     listOf(item.foodDetails.drinkName, item.foodDetails.shopName, item.text)
         .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { if (item.photos.isEmpty()) "吃喝" else "" }
 } else item.text.ifBlank {
-    if (item.photos.isEmpty()) thoughtMood(item.mood)?.label.orEmpty() else ""
+    if (item.dialogue.isNotEmpty()) "对话 · " + item.dialogue.thoughtChats().sumOf { it.messages.size } + " 条"
+    else if (item.photos.isEmpty()) thoughtMood(item.mood)?.label.orEmpty() else ""
 }
 
 internal fun Thought.quoteTime(day:java.time.LocalDate?=null):String {

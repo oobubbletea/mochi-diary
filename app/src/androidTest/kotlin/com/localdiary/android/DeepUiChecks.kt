@@ -92,6 +92,70 @@ internal fun Instrumentation.verifyDeepUi(walk:Boolean=false,secondary:Boolean=f
         }
     }
     try {
+        if (navigation == "thoughtChat") {
+            val row = checkThoughtChatStorage(app)
+            val quick = freshMomentKey(RecordKind.Thought)
+            val saved = java.util.concurrent.atomic.AtomicReference<String>()
+            try {
+                app.drafts.writeMoment(quick, org.json.JSONObject().put("body","")
+                    .put("photos",org.json.JSONArray()).put("manualPlace",true))
+                fun composer() = show {
+                    QuickThoughtComposer(app.maps,emptyList(),app.photos,false,ZonedDateTime.now(),0,null,{},
+                        { _,_,_,text,_,_,chat -> if (text.isEmpty()) saved.set(chat.blocks) },{},quick)
+                }
+                composer()
+                tap("对话")
+                awaitLabel("识别聊天截图")
+                tap("手动输入")
+                fun fields(n:Node?):List<Node> = when {
+                    n == null -> emptyList()
+                    n.isEditable -> listOf(n)
+                    else -> (0 until n.childCount).flatMap { fields(n.getChild(it)) }
+                }
+                awaitLabel("插入碎碎念")
+                uiAutomation.clearCache()
+                fun enterMessage(value:String) {
+                    uiAutomation.clearCache()
+                    val field = fields(uiAutomation.rootInActiveWindow).maxBy { node ->
+                        android.graphics.Rect().also { node.getBoundsInScreen(it) }.bottom
+                    }
+                    check(field.performAction(Node.ACTION_SET_TEXT,android.os.Bundle().apply {
+                        putCharSequence(Node.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,value)
+                    }))
+                    SystemClock.sleep(400)
+                }
+                enterMessage("晚上见")
+                tap("插入碎碎念")
+                awaitLabel("晚上见")
+                check(app.drafts.read(quick)?.optString("dialogue")?.thoughtChats()?.size == 1)
+                composer()
+                shot("thought-chat","晚上见")
+                tap("记下")
+                check(saved.get()?.thoughtChats()?.single()?.messages?.single()?.text == "晚上见")
+                show { TimelineEntry(CalendarRecord.Moment(row),app.photos,{}) }
+                awaitLabel("展开对话")
+                check(find(uiAutomation.rootInActiveWindow,"等你呀") == null)
+                tap("展开对话")
+                shot("thought-chat-open","等你呀")
+                tap("收起对话")
+                show {
+                    RecordEditor(row.id,false,"",emptyList(),LocalDate.now(),app.photos,false,{},maps=app.maps,
+                        thought=row, onSave={ _,_,_,_,details,_,_,_ -> saved.set(details.dialogue) }, onDelete=null)
+                }
+                tap("去海边吗")
+                awaitLabel("保存修改")
+                enterMessage("好呀")
+                tap("保存修改")
+                tap("保存碎碎念")
+                val messages = saved.get().thoughtChats().single().messages
+                check(messages.size == 4 && messages.last().text == "好呀")
+                check(saved.get().chatPersonIds() == row.dialogue.chatPersonIds())
+            } finally {
+                app.drafts.clear(quick)
+                app.drafts.clear("moment/"+row.id)
+            }
+            return
+        }
         if (navigation == "timelineDays") { verifyTimelineDays(::show, ::tap); return }
         if (navigation == "scanNamesakes") {
             verifyScanNamesakes(::show,::tap,::awaitLabel,::shot)

@@ -223,7 +223,7 @@ internal fun ThoughtControls(details: ThoughtDetails, refs: List<String>, maps: 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val scale=androidx.compose.ui.platform.LocalDensity.current.fontScale
                 val backdated=displayedTime.toLocalDate()!=dates.today
-                val split=compact && (maxWidth < (168+127*scale).dp || backdated || !details.ready)
+                val split=compact && (maxWidth < (216+127*scale).dp || backdated || !details.ready)
                 val dateNeedsRow=if(split && backdated && details.ready) {
                     val measure=androidx.compose.ui.text.rememberTextMeasurer()
                     val width=measure.measure(androidx.compose.ui.text.AnnotatedString(displayedTime.format(timeFormat)),

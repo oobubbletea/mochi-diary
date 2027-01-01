@@ -190,6 +190,7 @@ private val clockFormat = DateTimeFormatter.ofPattern("HH:mm")
                     if(work!=null) WorkMark(work,Modifier.fillMaxWidth())
                     val caption=if(work==null) moment.text else moment.text.substringAfter('\n',"")
                     if(caption.isNotBlank()) Text(caption,fontFamily=journalSerif,style=MaterialTheme.typography.bodyMedium)
+                    if(moment.dialogue.isNotEmpty()) ThoughtChatTimeline(moment)
                     PhotoStrip(photos,moment.photos,size=122,onView={viewing=it})
                 }
             }

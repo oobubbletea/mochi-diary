@@ -44,8 +44,9 @@ internal fun revisitRecords(diaries: List<DiaryEntry>, moments: List<Thought>): 
         val entry = d[r.key.substringAfter('/')].takeIf { r.type == "日记" }
         val moment = if(r.type=="日记") null else m[r.key.substringAfter('/')]
         RevisitRecord(r, entry?.photos ?: moment?.photos.orEmpty(),
-            entry?.markdown?.let { conversationPattern.findAll(it).map { match -> match.value }.toList() }.orEmpty(),
-            entry?.markdown?.let { conversationPattern.replace(it,"\n").diaryPreview() } ?: r.body,entry,moment)
+            (entry?.markdown ?: moment?.dialogue)?.let { conversationPattern.findAll(it).map { match -> match.value }.toList() }.orEmpty(),
+            entry?.markdown?.let { conversationPattern.replace(it,"\n").diaryPreview() }
+                ?: moment?.takeIf { it.dialogue.isNotEmpty() }?.text ?: r.body,entry,moment)
     }
 }
 // One shuffled pass, reversible without saving the whole library to activity state.

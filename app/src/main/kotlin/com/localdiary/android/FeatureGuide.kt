@@ -32,7 +32,7 @@ internal enum class TipGroup(val label: String) {
 // Used by both the first-visit hint and the browsable guide. Keep enum names stable on upgrade.
 internal enum class Tip(val group: TipGroup, val title: String, val text: String, val pose: Pose) {
     Diary(TipGroup.WRITE,"写日记","点日期可以补记。选中文字后点 Aa 调整格式，照片和对话会插在光标处。",Pose.Typing),
-    Thought(TipGroup.WRITE,"碎碎念","点唱片记一本书、一部电影或一首歌。时间和地点也能改。",Pose.Daydream),
+    Thought(TipGroup.WRITE,"碎碎念","点对话气泡，手动记下聊天或识别截图。点唱片记书影音。",Pose.Daydream),
     Meal(TipGroup.WRITE,"吃喝","选「喝」可以记冰量和甜度。填上店名，下次还能翻到上回的点法。",Pose.Pearls),
     Weather(TipGroup.WRITE,"天气与体感","天气和体感可以各选一个。再点一次就能取消。",Pose.Water),
     Chat(TipGroup.WRITE,"对话","点顶部人像选一位或多位朋友。写每句话前选发言人，点气泡也能改。",Pose.Thinking),

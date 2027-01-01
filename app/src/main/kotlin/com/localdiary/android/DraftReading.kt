@@ -74,6 +74,7 @@ private fun JSONObject.checkLocalBody(key: String) {
     }
     if (has("photoOffsets")) getJSONArray("photoOffsets")
     checkDraftMedia(key)
+    if (has("dialogue")) require(getString("dialogue").validThoughtDialogue())
     if (key.startsWith("moment/")) {
         // The shared document editor reads these even for non-diary entries.
         if (has("trayTail")) attachedPhotos()
